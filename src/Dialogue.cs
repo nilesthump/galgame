@@ -22,14 +22,15 @@ public partial class Main
 
     private string Speaker(string key) => key=="hero" && _run.Hero!=null ? _run.Hero : T("who."+key);
 
-    private void DrawScene()
+    private void DrawScene(Session run, int x=0, int y=0, int w=Width, int h=Height)
     {
-        var ep=_run.Current;
-        Picture("art/"+(ep.Still ?? ep.Bg));
-        if (ep.StandingAt(_run.At.Line) is string actor)
+        var (background,standing)=run.Current.StageAt(run.At.Line);
+        Picture("art/"+background,x,y,w,h);
+        if (standing!=null)
         {
             // Keep the complete silhouette inside the viewport, including ears and horns.
-            var figure=Picture("standing/"+actor,0,8,Width,Height-8);
+            int margin=8*h/Height;
+            var figure=Picture("standing/"+standing,x,y+margin,w,h-margin);
             figure.StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered;
         }
     }
@@ -42,7 +43,7 @@ public partial class Main
         Cue(ep.Bgm);
         string speaker=_run.Line[0];
         Color color=Accent(speaker);
-        DrawScene();
+        DrawScene(_run);
         Box(48,34,472,61,Glass,Edge,9);
         Box(48,48,5,33,Mint);
         Text(_run.Render(ep.Chapter),74,36,425,58,22,Ivory);
@@ -70,7 +71,7 @@ public partial class Main
     private void HideHud()
     {
         Screen(Page.Screenshot,Return);
-        DrawScene();
+        DrawScene(_run);
     }
 
     private void Undo()

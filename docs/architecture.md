@@ -46,7 +46,7 @@ flowchart TD
     Start["启动 · 读取用户设置和外置内容"] --> Title["标题页"]
     Title -->|新游戏| Sign["序章 · 工牌签名"]
     Title -->|继续或读取| Resume["恢复节点和行号"]
-    Sign --> Scene["显示台词和场景配乐"]
+    Sign --> Scene["根据行号还原场景、动作、台词与配乐"]
     Resume --> Scene
     Scene -->|走到末行| Exit{"场景出口"}
     Exit -->|next| Scene
@@ -72,6 +72,7 @@ flowchart TD
 | --- | --- | --- |
 | 改一段对白或插入往事 | [分章剧本](../content/story)、[Book](../src/Core/Book.cs) | 尽量保留节点 ID 与行顺序。插入内容前检查旧位置是否仍指向原句 |
 | 改姓名、存档字段或结局门槛 | [Session 与 Saves](../src/Core/Session.cs)、[读档界面](../src/Menus.cs) | 用无姓名旧档、已签名档和已解锁档各走一遍。确保回退不会清掉全局进度 |
+| 改对白立绘 | [动作表](characters.md#对话立绘)、[StageAt](../src/Core/Book.cs)、[DrawScene](../src/Dialogue.cs) | 普通对话、隐藏界面与存档预览共用演出状态。检查定格切换、读档回退和透明通道 |
 | 新增胜负演出或替换音乐 | [结算](../src/Dialogue.cs)、[视频](../src/Movies.cs)、[配乐](../src/Music.cs) | 同一视频的曲目一致，跳过挑战与中断视频分别验证。按[角色设定](characters.md)检查镜头 |
 | 复用已有规则制作新关卡 | [relay 数据卡带](../expansions/relay/manifest.json) | 清单只含数据，通过现有规则验证 |
 | 增加独立玩法 | [orbit 脚本卡带](../expansions/orbit)、[接口约定](arcade.md) | 只需部署到扩展目录，重新扫描即可启动。剧情只依赖结算结果 |

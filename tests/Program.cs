@@ -86,20 +86,45 @@ void CheckMusic(Book book, Dictionary<string,string> ui)
 static void CheckStanding(Book book)
 {
     // A line viewed in isolation (e.g. after loading a save) must match forward playback.
-    var seen = new HashSet<string>();
     foreach (var ep in book.Nodes.Values)
     {
+        var poses = new Dictionary<string,string>();
+        string still = ep.Still;
         string actor = null;
         for (int i = 0; i < ep.Lines.Length; i++)
         {
-            string speaker = ep.Lines[i][0];
-            if (ep.Still == null && !ep.Bg.StartsWith("cg_") && speaker is not ("" or "hero"))
-                actor = speaker;
-            Require(ep.StandingAt(i) == actor, $"standing character at {ep.Id}:{i}");
-            if (actor != null) seen.Add(actor);
+            var row = ep.Lines[i];
+            if (row[0] is not ("" or "hero")) actor = row[0];
+            if (row.Length == 3)
+            {
+                still = null;
+                poses[actor] = row[2] == "base" ? actor : actor + "_" + row[2];
+            }
+            string sprite = actor == null ? null : poses.GetValueOrDefault(actor, actor);
+            var expected = ep.Bg.StartsWith("cg_") ? (ep.Bg, null) :
+                still == null ? (ep.Bg, sprite) : (still, null);
+            Require(ep.StageAt(i) == expected, $"standing character at {ep.Id}:{i}");
         }
     }
-    Require(seen.IsSupersetOf(["gpt","claude","gemini","deepseek","grok"]), "missing stage appearance");
+
+    var scene = new Episode("one","1","hall",[
+        ["gpt","wait"], ["gpt","yes","joy"], ["claude","hi"], ["claude","ok","calm"],
+        ["gpt","hi"], ["hero","go"], ["","pause"], ["gpt","reset","base"], ["claude","again"]
+    ],Next:"two", Still:"opening");
+    var next = new Episode("two","2","pier",[["hero","go"], ["claude","first"]]);
+    var test = new Book("one", new() { ["one"]=scene, ["two"]=next });
+    var s = new Session(test, new());
+    (string,string) Stage() => s.Current.StageAt(s.At.Line);
+    Require(Stage()==("opening",null) && s.Step() && Stage()==("hall","gpt_joy"), "leave still on first pose");
+    Require(s.Undo() && Stage()==("opening",null), "undo restores still");
+    Require(s.Step() && s.Step() && Stage()==("hall","claude"), "another actor starts from base");
+    Require(s.Step() && s.Step() && s.Step() && s.Step() && Stage()==("hall","gpt_joy"), "per-actor memory");
+    var slot = s.Snapshot() with {Past=[]};
+    Require(s.Step() && Stage()==("hall","gpt") && s.Step() && Stage()==("hall","claude_calm"), "explicit reset");
+    Require(s.Step() && Stage()==("pier",null) && s.Step() && Stage()==("pier","claude"), "session boundary");
+    Require(s.Restore(slot) && Stage()==("hall","gpt_joy"), "restore without history");
+    Require((scene with {Bg="cg_test"}).StageAt(3)==("cg_test",null), "unobstructed CG");
+    Require((scene with {Lines=[["gpt","hello"]]}).StageAt(0)==("opening",null), "still without poses");
 }
 
 void CheckSessions()
@@ -142,6 +167,26 @@ void CheckSessions()
     Reject("missing memory");
     Write(routes,"01",begin with { Next="missing" });
     Reject("missing target");
+    var standing = Directory.CreateDirectory(Path.Combine(data,"assets","standing")).FullName;
+    ui["who.hero"]="Hero";
+    ui["who.gpt"]="GPT";
+    File.WriteAllBytes(Path.Combine(standing,"gpt.webp"), []);
+    Write(routes,"01",begin with {Lines=[["gpt","Hi","shy"]]});
+    Reject("missing pose file");
+    foreach (var pose in new[] { "base", "calm", "think", "shy", "sad", "joy", "surprise" })
+    {
+        string key = pose == "base" ? "gpt" : "gpt_"+pose;
+        File.WriteAllBytes(Path.Combine(standing,key+".webp"), []);
+        Write(routes,"01",begin with {Lines=[["gpt","Hi",pose]]});
+        Require(Book.Open(data,ui).Nodes["begin"].StageAt(0)==("hall",key),pose);
+    }
+    foreach (string[] invalid in new string[][] {
+        ["gpt","Hi","unknown"], ["hero","Hi","joy"], ["","Hi","base"],
+        ["gpt","Hi",""], ["gpt","Hi",null], ["gpt","Hi","shy","joy"] })
+    {
+        Write(routes,"01",begin with {Lines=[invalid]});
+        Reject("invalid pose: "+string.Join(",",invalid));
+    }
 }
 
 void CheckArcade(List<Cartridge> carts)

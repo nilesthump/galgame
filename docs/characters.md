@@ -55,6 +55,22 @@
 - 台词标尺「喝了两杯，大半夜睡不着，看了六部烂片。各有各的难看，我一种都没料到。」
 - 结果演出用场记板、放映机和一副耳机。赢了办首映，失利时把评分权收起来。跳过要尊重本人不想参演的决定。
 
+## 对话立绘
+
+原始证件照是外观基准。场景里用[透明立绘](../assets/standing)，对话框只显示姓名、正文和操作。每位角色有七个动作。以下用同一列对照五人的反应，点击图片可看原图。
+
+| 人物 | 招牌动作 | 平静 | 思考 | 意外 | 喜悦 | 害羞 | 失落 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GPT | ![gpt base](../assets/standing/gpt.webp) | ![gpt calm](../assets/standing/gpt_calm.webp) | ![gpt think](../assets/standing/gpt_think.webp) | ![gpt surprise](../assets/standing/gpt_surprise.webp) | ![gpt joy](../assets/standing/gpt_joy.webp) | ![gpt shy](../assets/standing/gpt_shy.webp) | ![gpt sad](../assets/standing/gpt_sad.webp) |
+| DeepSeek | ![deepseek base](../assets/standing/deepseek.webp) | ![deepseek calm](../assets/standing/deepseek_calm.webp) | ![deepseek think](../assets/standing/deepseek_think.webp) | ![deepseek surprise](../assets/standing/deepseek_surprise.webp) | ![deepseek joy](../assets/standing/deepseek_joy.webp) | ![deepseek shy](../assets/standing/deepseek_shy.webp) | ![deepseek sad](../assets/standing/deepseek_sad.webp) |
+| Claude | ![claude base](../assets/standing/claude.webp) | ![claude calm](../assets/standing/claude_calm.webp) | ![claude think](../assets/standing/claude_think.webp) | ![claude surprise](../assets/standing/claude_surprise.webp) | ![claude joy](../assets/standing/claude_joy.webp) | ![claude shy](../assets/standing/claude_shy.webp) | ![claude sad](../assets/standing/claude_sad.webp) |
+| Gemini | ![gemini base](../assets/standing/gemini.webp) | ![gemini calm](../assets/standing/gemini_calm.webp) | ![gemini think](../assets/standing/gemini_think.webp) | ![gemini surprise](../assets/standing/gemini_surprise.webp) | ![gemini joy](../assets/standing/gemini_joy.webp) | ![gemini shy](../assets/standing/gemini_shy.webp) | ![gemini sad](../assets/standing/gemini_sad.webp) |
+| Grok | ![grok base](../assets/standing/grok.webp) | ![grok calm](../assets/standing/grok_calm.webp) | ![grok think](../assets/standing/grok_think.webp) | ![grok surprise](../assets/standing/grok_surprise.webp) | ![grok joy](../assets/standing/grok_joy.webp) | ![grok shy](../assets/standing/grok_shy.webp) | ![grok sad](../assets/standing/grok_sad.webp) |
+
+`base` 使用角色 ID 同名文件，其他动作依次为 `calm`、`think`、`surprise`、`joy`、`shy`、`sad`，文件名为 `角色ID_动作.webp`。修改[剧本台词的第三项](../README.md#修改内容)即可指定动作。同一场内，角色再次说话会延续自己上个姿势。转折、回应、认错和告白时再切换动作。
+
+例如 [GPT 的高分反应](../content/story/01_gpt)先保留纸飞机定格，接着抬指示意第一名，笑谈三段获胜感言，最后侧过脸请玩家看信。同一段接线或飞行的过程都能接入这套反应。
+
 ## 交付前逐项检查
 
 - [ ] 打开表中证件照和改动素材，分别查发色、发型、眼睛、耳或角、发饰位置及图形、领口。群像每人单独放大看一次。

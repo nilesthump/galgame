@@ -153,7 +153,7 @@ public partial class Main
             bool valid=preview.Restore(data);
             string title=i==0?T("autoSlot"):F("slot",i);
             Box(x,y,w,123,Glass,Edge,10);
-            if(valid) Picture("art/"+(preview.Current.Still ?? preview.Current.Bg),x+9,y+9,172,105);
+            if(valid) DrawScene(preview,x+9,y+9,172,105);
             int left=x+(valid?200:27);
             Text(title,left,y+6,106,34,20,i==0?Gold:Mint);
             if(valid)

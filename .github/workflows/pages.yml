@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   pages:
-    if: github.ref == 'refs/heads/main' && (inputs.published || !startsWith(github.event.head_commit.message, 'Release v'))
+    if: github.ref == 'refs/heads/main' && (inputs.published || !(startsWith(github.event.head_commit.message, 'Release v') || startsWith(github.event.head_commit.message, 'Rebuild v')))
     runs-on: ubuntu-24.04
     environment:
       name: github-pages

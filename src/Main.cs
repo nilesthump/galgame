@@ -78,12 +78,16 @@ public partial class Main : Control
 
     private void Smoke()
     {
-        foreach (var n in _book.Nodes.Values) Texture("art/" + (n.Still ?? n.Bg));
-        foreach (string k in _words.Keys.Where(k => k.StartsWith("who.") && k != "who." && k != "who.hero"))
-            Texture("standing/" + k[4..]);
+        foreach (var n in _book.Nodes.Values)
+        {
+            Texture("art/" + n.Bg);
+            if (n.Still!=null) Texture("art/" + n.Still);
+        }
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(_root,"assets","standing"),"*.webp"))
+            Texture("standing/" + Path.GetFileNameWithoutExtension(file));
         SmokeSignature();
         // Signing the badge leads to the first greeting. H must hide only the HUD.
-        var greeting=Texture("standing/"+_run.Line[0]);
+        var greeting=Texture("standing/"+_run.Current.StageAt(_run.At.Line).Standing);
         bool OnStage() => _surface.GetChildren().OfType<TextureRect>().Any(r=>r.Texture==greeting);
         if (!OnStage()) throw new InvalidDataException(nameof(ShowLine));
         HideHud();

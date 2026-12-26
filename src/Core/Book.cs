@@ -29,17 +29,26 @@ public record Episode(string Id, string Chapter, string Bg, string[][] Lines, st
         (Next != null ? [new("", Next)] :
         Arcade != null ? [new("", Arcade.Excellent), new("", Arcade.Win), new("", Arcade.Lose), new("", Arcade.Skip)] : Array.Empty<Option>());
 
-    // Derive this from the current scene only. A restored line, rollback and
-    // ordinary playback must all put the same character on stage.
-    public string StandingAt(int line)
+    public static IReadOnlyList<string> Poses { get; } = ["base","calm","think","shy","sad","joy","surprise"];
+    public static string StandingKey(string actor, string pose) => pose == "base" ? actor : actor + "_" + pose;
+
+    // Read backwards within a session, so loading a save and undoing need no extra state.
+    // Any explicit pose ends a still, but only the on-stage actor can change her own pose.
+    public (string Background, string Standing) StageAt(int line)
     {
-        if (Still != null || Bg.StartsWith("cg_", StringComparison.Ordinal)) return null;
+        if (Bg.StartsWith("cg_", StringComparison.Ordinal)) return (Bg, null);
+        string actor = null;
+        bool showStill = Still != null;
         for (int i = line; i >= 0; i--)
         {
-            string actor = Lines[i][0];
-            if (actor is not ("" or "hero")) return actor;
+            var row = Lines[i];
+            if (row[0] is "" or "hero") continue;
+            actor ??= row[0];
+            if (row.Length == 2) continue;
+            showStill = false;
+            if (row[0] == actor) return (Bg, StandingKey(actor, row[2]));
         }
-        return null;
+        return showStill ? (Still, null) : (Bg, actor);
     }
 }
 
@@ -123,6 +132,7 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
         Book book = LoadSessions(Path.Combine(root, "content", "story"));
         if (book.Nodes == null || !book.Nodes.ContainsKey(book.Start)) throw new InvalidDataException(nameof(Start));
         var ends = new HashSet<string>();
+        var standing = new HashSet<string>();
         foreach (var (id, node) in book.Nodes)
         {
             void Check(bool ok, string field)
@@ -133,17 +143,27 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
             Check(!string.IsNullOrWhiteSpace(node.Bg) && node.Bg.All(x => char.IsAsciiLetterOrDigit(x) || x == '_')
                 && File.Exists(Path.Combine(root, "assets", "art", node.Bg + ".webp")), "bg");
             Check(Key(node.Bgm) && ui.ContainsKey("track."+node.Bgm), "bgm");
-            if (node.Signature)
-                Check(id == book.Start && node.Next != null && node.Memories == null &&
-                    node.Lines != null && node.Lines.All(l=>l is {Length:2} && l[0]!="hero" &&
-                        l[1]!=null && !l[1].Contains(Session.Token)), "signature");
             if (node.Movie != null)
                 Check(Key(node.Movie) && (catalog == null ||
                     File.Exists(Path.Combine(root, "assets", "video", node.Movie + ".ogv"))), "movie");
             if (node.Still != null)
                 Check(Key(node.Still) && File.Exists(Path.Combine(root, "assets", "art", node.Still + ".webp")), "still");
-            Check(node.Lines is { Length: > 0 } && node.Lines.All(l => l is { Length: 2 } &&
-                l[0] != null && (l[0] == "" || ui.ContainsKey("who." + l[0])) && !string.IsNullOrWhiteSpace(l[1])), "lines");
+            Check(node.Lines is { Length: > 0 }, "lines");
+            for (int i = 0; i < node.Lines.Length; i++)
+            {
+                var row = node.Lines[i];
+                Check(row is { Length: 2 or 3 } && !string.IsNullOrWhiteSpace(row[1]) &&
+                    (row[0] == "" || (Key(row[0]) && ui.ContainsKey("who." + row[0]))), $"lines[{i}]");
+                if (row.Length == 3)
+                    Check(row[0] is not ("" or "hero") && Episode.Poses.Contains(row[2]), $"lines[{i}].pose");
+                if (row[0] is "" or "hero") continue;
+                string sprite = Episode.StandingKey(row[0], row.Length == 3 ? row[2] : "base");
+                if (standing.Add(sprite))
+                    Check(File.Exists(Path.Combine(root,"assets","standing",sprite+".webp")), $"lines[{i}].standing/{sprite}");
+            }
+            if (node.Signature)
+                Check(id == book.Start && node.Next != null && node.Memories == null &&
+                    node.Lines.All(l=>l[0]!="hero" && !l[1].Contains(Session.Token)), "signature");
             Check(new object[]{node.Ending, node.Next, node.Choices, node.Arcade}.Count(x => x != null) == 1, "exit");
             if (node.Choices != null)
                 Check(node.Choices.Length is > 0 and <= 4 && node.Choices.Any(o => !(o.Requires?.Length > 0))
@@ -162,10 +182,6 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
         foreach (var group in book.Nodes.Values.Where(n => n.Movie != null).GroupBy(n => n.Movie))
             if (group.Select(n => n.Bgm).Distinct().Count() != 1)
                 throw new InvalidDataException(group.Key + ".bgm");
-        foreach (string actor in book.Nodes.Values.SelectMany(n => n.Lines).Select(l => l[0]).Distinct())
-            if (actor is not ("" or "hero") &&
-                (!Key(actor) || !File.Exists(Path.Combine(root,"assets","standing",actor+".webp"))))
-                throw new InvalidDataException("standing/" + actor);
         foreach (var p in book.Nodes.Values.SelectMany(n => n.Paths()))
             if (p.Requires != null && !p.Requires.All(ends.Contains)) throw new InvalidDataException(p.To);
         return book;

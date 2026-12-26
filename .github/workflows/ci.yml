@@ -60,7 +60,7 @@ jobs:
           archive: false
 
   trailer:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, 'Release v') || startsWith(github.event.head_commit.message, 'Rebuild v'))
     uses: ./.github/workflows/footage.yml
 
   release:
@@ -78,7 +78,13 @@ jobs:
         run: |
           set -euo pipefail
           version=$(cat VERSION)
-          [[ "$SUBJECT" == "Release $version" ]]
+          if [[ "$SUBJECT" == "Rebuild $version at "* ]]; then
+            old=${SUBJECT##* }
+            [[ "$old" =~ ^[a-f0-9]{40}$ && "$SUBJECT" == "Rebuild $version at $old" ]]
+            echo "EXPECTED_TAG=$old" >> "$GITHUB_ENV"
+          else
+            [[ "$SUBJECT" == "Release $version" ]]
+          fi
           test -s "docs/releases/$version.md"
           grep -Fq "releases/download/$version/AfterHours-$version-Setup-x64.exe" site/index.html
       - uses: actions/download-artifact@v8
@@ -105,8 +111,26 @@ jobs:
           test -s "AfterHours-$version-Setup-x64.exe"
           for zip in *.zip; do unzip -tq "$zip"; done
           sha256sum AfterHours-* | tee SHA256SUMS.txt
-          gh release create "$version" AfterHours-* SHA256SUMS.txt --target "$GITHUB_SHA" \
-            --latest --title "零点续币 · $version" --notes-file "../docs/releases/$version.md"
+          notes="../docs/releases/$version.md"
+          if [[ -z "${EXPECTED_TAG:-}" ]]; then
+            gh release create "$version" AfterHours-* SHA256SUMS.txt --target "$GITHUB_SHA" \
+              --latest --title "零点续币 · $version" --notes-file "$notes"
+          else
+            # Explicit, same-version rebuild. Only advance the expected lightweight tag.
+            repo="repos/$GITHUB_REPOSITORY"
+            [[ $(gh api "$repo/git/ref/tags/$version" --jq .object.sha) == "$EXPECTED_TAG" ]]
+            [[ $(gh api "$repo/compare/$EXPECTED_TAG...$GITHUB_SHA" --jq .status) == ahead ]]
+            [[ $(gh api "$repo/releases/tags/$version" --jq .immutable) == false ]]
+            gh release upload "$version" AfterHours-* SHA256SUMS.txt --clobber
+            gh api --method PATCH "$repo/git/refs/tags/$version" -f sha="$GITHUB_SHA" -F force=false
+            gh release edit "$version" --notes-file "$notes"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$version" \
+            --jq '.assets[] | [.name,.digest] | @tsv' > "$RUNNER_TEMP/assets.tsv"
+          for file in AfterHours-* SHA256SUMS.txt; do
+            hash=$(sha256sum "$file" | cut -d' ' -f1)
+            grep -Fx "$file"$'\t'"sha256:$hash" "$RUNNER_TEMP/assets.tsv"
+          done
 
   showcase:
     needs: release

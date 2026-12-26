@@ -50,13 +50,17 @@ pwsh -File tools/protect-main.ps1
 
 ## 版本和发布
 
-版本号为 `vYYYY.MM.PATCH`。月份补齐两位，每月首版从 `.0` 起，同月修订依次递增。以 [VERSION](../VERSION) 为准。已经发布的标签和文件保留原样。
+版本号为 `vYYYY.MM.PATCH`。月份补齐两位，每月首版从 `.0` 起，同月修订依次递增。以 [VERSION](../VERSION) 为准。常规发布创建新标签，历史版本保留。只有明确要求同版本重打包时才使用下方的替换步骤。
 
 1. 更新 `VERSION`、[project.godot](../project.godot) 的 `config/version`、[首页](../README.md) 和[展示页](../site/index.html)的版本及下载地址，撰写 `docs/releases/<版本>.md`。示例见 [v2026.12.0](releases/v2026.12.0.md)。
 2. 按[总体架构的验证清单](architecture.md)核对变化。用 [Game footage](../.github/workflows/footage.yml) 录制并检查预告，更新 `site/captures/` 的四张实机截图。保留角色标志性饰品，检查镜头内没有男主。
 3. 由所有者推送到 `main`，或通过 PR 合入。**发布提交的完整提交信息必须只有一行**，例如 `Release v2026.12.0`。普通提交、PR 验证或手动运行 Windows 工作流不会创建版本。
 4. [Windows 工作流](../.github/workflows/ci.yml)并行执行导出安装测试和实机录制，两项都通过才给当前提交打标签。发布作业下载同一次运行的产物，为两个 ZIP 加版本名，连同安装程序、实机 MP4、`SHA256SUMS.txt` 上传至 Release。随后调用 [Pages](../.github/workflows/pages.yml) 从该 Release 取回预告，核对 SHA-256，部署到[项目站点](https://nilesthump.github.io/galgame/)。
 5. 发布失败先检查是否已存在同名标签或草稿。仅网页失败时单独重跑 Game showcase。发布后打开下载区、预告及各角色主题曲，核对下载文件名和校验值。只改站点可直接更新 `site/`，独立部署不会重建安装包。
+
+### 明确要求保留版本号时
+
+先确认原版已发布、标签是可快进的轻量标签且版本允许修改。将发布提交信息改为 `Rebuild v2026.12.0 at <当前标签的完整提交 SHA>`，并在发行说明注明替换内容。工作流检查版本、原标签和提交关系，重新验证本体及录像，替换同名附件和校验值，将标签快进到重建提交并更新网页。已下载的旧安装包不会自动改变。只有在确实需要替换线上文件时才使用这条命令。
 
 安装程序的文件来自已测的免安装 ZIP。先在 Windows 运行 `pwsh -File tools/export.ps1 -InstallGodot`，再用 `pwsh -File tools/installer.ps1` 生成。可用 `-MakeNsis` 指定本地 NSIS 3.13。加 `-Verify` 会在当前账户静默安装、逐文件比对、启动游戏及卸载，使用干净测试账户运行。CI 还会检查第三方插件标记和快捷方式是否按预期保留或删除。
 
