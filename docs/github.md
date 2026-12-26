@@ -62,11 +62,11 @@ pwsh -File tools/protect-main.ps1
 
 Android 发行包使用[正式签名步骤](next-mobile.md#正式签名与同版本重打包)，保管好密钥库与口令。测试工作流使用临时密钥和独立包名，生成的测试 APK 只用于验收。
 
-向现有 Release 添加 `AfterHours-<版本>-android-arm64.apk` 时，先核对包名、版本、签名和 SHA-256，再把 APK 的校验值补入原有 `SHA256SUMS.txt`，保留其余文件的记录。同步更新发行说明、README 与网页。若展示页包含 APK 链接，部署前会下载并校验 APK。之后同版本重建 Windows 时会保留该 APK 和校验值。
+向现有 Release 添加 `AfterHours-<版本>-android-arm64.apk` 时，先核对包名、版本、签名和 SHA-256，再把 APK 的校验值补入原有 `SHA256SUMS.txt`，保留其余文件的记录。同步更新发行说明、README 与网页。若展示页包含 APK 链接，部署前会等待签名包的构建号与 `export_presets.cfg` 中的 `version/code` 一致，并核对校验清单后下载验证。更新安卓包时请同步修改该值。之后同版本重建 Windows 时会保留该 APK 和校验值。
 
 ### 检查更新
 
-游戏仅在玩家点击「检查更新」后读取 [version.json](https://nilesthump.github.io/galgame/version.json)，不调用 GitHub API。文件由 Pages 工作流生成，无需手动维护。下方示例采用 `v2026.12.1` 两个平台的实际构建号。
+游戏仅在玩家点击「检查更新」后读取 [version.json](https://nilesthump.github.io/galgame/version.json)，不调用 GitHub API。文件由 Pages 工作流生成，无需手动维护。下方示例采用 `v2026.12.1` 初次发布时的构建号。
 
 ```json
 {

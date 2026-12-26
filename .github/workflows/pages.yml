@@ -52,14 +52,20 @@ jobs:
           assets=(Setup-x64.exe orbit.zip win-x64.zip)
           if grep -Fq -- '-android-arm64.apk' site/index.html; then
             assets+=(android-arm64.apk)
-            # The separately signed APK may be attached after the Windows upload.
+            # A same-version rebuild can still have the old signed APK attached.
+            apk="AfterHours-$version-android-arm64.apk"
+            code=$(sed -n 's/^version\/code=\([0-9]\+\)$/\1/p' export_presets.cfg)
+            [[ "$code" =~ ^[1-9][0-9]*$ ]]
             for attempt in {1..40}; do
-              if gh release download "$version" --pattern SHA256SUMS.txt --dir out --clobber &&
-                 grep -Fq "  AfterHours-$version-android-arm64.apk" out/SHA256SUMS.txt; then break; fi
+              digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$version" \
+                --jq ".assets[] | select(.label == \"$apk · build $code\" and .state == \"uploaded\") | .digest")
+              if [[ "$digest" == sha256:* ]] &&
+                 gh release download "$version" --pattern SHA256SUMS.txt --dir out --clobber &&
+                 grep -Fxq "${digest#sha256:}  $apk" out/SHA256SUMS.txt; then break; fi
+              if [[ "$attempt" == 40 ]]; then echo "Missing verified $apk build $code"; exit 1; fi
               sleep 15
             done
-            grep -Fq "  AfterHours-$version-android-arm64.apk" out/SHA256SUMS.txt
-            gh release download "$version" --pattern "AfterHours-$version-android-arm64.apk" --dir out --clobber
+            gh release download "$version" --pattern "$apk" --dir out --clobber
           else
             gh release download "$version" --pattern SHA256SUMS.txt --dir out
           fi
