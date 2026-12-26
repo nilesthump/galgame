@@ -2,13 +2,15 @@
 
 [游戏主页](https://nilesthump.github.io/galgame/) · [76 秒实机预告](https://nilesthump.github.io/galgame/trailer.mp4) · [Windows 安装包](https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-Setup-x64.exe) · [v2026.12.0 全部下载与校验值](https://github.com/nilesthump/galgame/releases/tag/v2026.12.0)
 
-[总体架构](docs/architecture.md) · [构件设计](docs/components.md) · [卡带接口](docs/arcade.md) · [发布与维护](docs/github.md)
+[总体架构](docs/architecture.md) · [构件设计](docs/components.md) · [卡带接口](docs/arcade.md) · [发布与维护](docs/github.md) · [Android 构建与验收](docs/next-mobile.md)
 
-Windows x64 离线视觉小说，包含两款内置小游戏，支持从扩展目录载入独立玩法。Godot 4.8 .NET、C#、.NET 10。第一人称视角，男主只出现在台词和旁白里。
+面向 Windows x64 与 Android ARM64 的离线视觉小说，包含两款内置小游戏，支持从扩展目录载入独立玩法。Godot 4.8 .NET、C#、.NET 10。第一人称视角，男主只出现在台词和旁白里。
 
 ![主界面原图](assets/art/title.webp)
 
 ## 运行
+
+### Windows x64
 
 安装版运行 `AfterHours-v2026.12.0-Setup-x64.exe`，然后从开始菜单打开「零点续币」。默认安装到 `%LOCALAPPDATA%\Programs\AfterHours`，卸载保留额外安装的卡带和存档。本版未签名，Windows 可能提示未知发布者，可按[发行说明](docs/releases/v2026.12.0.md)核对校验值。
 
@@ -18,6 +20,10 @@ Windows x64 离线视觉小说，包含两款内置小游戏，支持从扩展�
 - F5 / F9 打开存档 / 读档。右键或 Esc 打开设置，F11 切换全屏。
 - 选择“游戏机”可直接玩内置和扩展卡带。Esc 暂停，R 重置，Q 退出本局。剧情挑战页可以换卡，也可直接跳过。跳过有独立反应。
 - 共有 8 个结局。推荐在分线选择前留一个手动档。完成 5 个个人结局后，可读回之前的分线存档选择新增入口。
+
+### Android ARM64
+
+安装签名 APK 即可离线游玩，运行库、剧情、图片、视频、配乐和基础卡带都在包内。首次启动会解包到应用私有目录。游戏横屏全屏运行，轻触推进，点「上一句」回退，对话中用系统返回打开设置。手机构建、模拟器测试和真机验收范围见 [Android 指南](docs/next-mobile.md)。
 
 ## 给工牌签名
 
@@ -55,7 +61,9 @@ Windows x64 离线视觉小说，包含两款内置小游戏，支持从扩展�
 
 ## 安装外部小游戏
 
-使用新版 Windows 本体，打开「游戏机」。将另一个压缩包 `AfterHours-v2026.12.0-orbit.zip` 解压到 `AfterHours.exe` 所在目录，点「重新扫描」即可运行《星轨弹射》。游戏运行时可以装卸插件。旧版数据卡带仍可用。原有存档位置不变。
+**Windows** 打开「游戏机」。将另一个压缩包 `AfterHours-v2026.12.0-orbit.zip` 解压到 `AfterHours.exe` 所在目录，点「重新扫描」即可运行《星轨弹射》。游戏运行时可以装卸插件。旧版数据卡带仍可用。原有存档位置不变。
+
+**Android** 打开「游戏机」，点与其他卡片等大的「＋ 导入卡带」，在系统文件选择器中选中同一份 ZIP。导入后直接点新卡片启动。移除用户卡带会保留最高分。
 
 - A · 内置接线与飞行用 C# 实现，`expansions/relay` 是接线玩法的附加关卡。
 - B · 外置小游戏自带 `manifest.json` 和 `.gd` 脚本，独立实现画面、输入、规则与计分。宿主提供暂停、重开、退出和分数结算，无需为新玩法重编本体。
@@ -63,7 +71,7 @@ Windows x64 离线视觉小说，包含两款内置小游戏，支持从扩展�
 
 ## 修改内容
 
-文件均为 UTF-8 JSON。修改 UI 或正文后重新启动程序即可生效，卡带可在游戏机内直接重新扫描。发行包和源码使用相同的目录结构。
+文案均为 UTF-8 JSON。源码和 Windows 发行包使用相同的内容目录，修改 UI 或正文后重新启动即可生效。Android 将基础内容装入 APK，修改随包内容后用构建脚本重新打包。两端均可独立安装卡带。
 
 | 路径 | 用途 |
 | --- | --- |
@@ -103,7 +111,7 @@ Windows x64 离线视觉小说，包含两款内置小游戏，支持从扩展�
 
 结算场景可写 `movie` 指定短片，`still` 指定短片结束后对话使用的定格。定格持续至本场首条带动作的台词，此时切回场景背景和角色。结局 `cg_*` 原画全程不叠立绘。两者都不带扩展名。视频文件名按「角色 ID_编号」命名，并在 `content/ui.json` 配置 `movie.文件名`。游戏内遇到视频缺失时会提示并继续显示台词，构建检查会报错。
 
-保留节点 ID 和原有行序可减少旧存档错位。游戏每次启动读取内容，普通玩家可改文案而不必接触 C#。新增关卡或独立玩法只需在 `expansions` 添加对应目录。脚本插件的文案可放在清单的 `strings` 字段里。
+保留节点 ID 和原有行序可减少旧存档错位。游戏每次启动读取内容，修改文案无需改动 C#。Windows 新增关卡或独立玩法只需在 `expansions` 添加对应目录。脚本插件的文案可放在清单的 `strings` 字段里。
 
 ## 阅读时长怎么算
 
@@ -113,7 +121,7 @@ Windows x64 离线视觉小说，包含两款内置小游戏，支持从扩展�
 
 ## 存档
 
-默认位置为 `%APPDATA%/Godot/app_userdata/AfterHours/saves/`。自动档 `slot-0.json`，手动档 `slot-1.json` 到 `slot-6.json`，跨周目解锁、设置和高分记录在 `profile.json`。写入采用同目录临时文件替换，保留上一版 `.bak`。回退和读取早期存档不清除已经解锁的结局。小游戏只在进入与退出时存进度，中途退出程序会回到挑战前。
+Windows 默认位置为 `%APPDATA%/Godot/app_userdata/AfterHours/saves/`，Android 使用应用私有的 `user://saves/`。自动档 `slot-0.json`，手动档 `slot-1.json` 到 `slot-6.json`，跨周目解锁、设置和高分记录在 `profile.json`。写入采用同目录临时文件替换，保留上一版 `.bak`。回退和读取早期存档不清除已经解锁的结局。读档不还原操作到一半的小游戏。中途退出程序后，未结算的挑战回到开局前。
 
 ## 开发和验证
 
@@ -135,7 +143,7 @@ pwsh -File tools/export.ps1 -InstallGodot
 pwsh -File tools/installer.ps1
 ```
 
-已安装相同版本编辑器和 .NET 导出模板的机器可自行指定 `-GodotExe`。导出生成 `dist/AfterHours-win-x64.zip` 和 `dist/AfterHours-orbit.zip`。第二条命令从前者制作当前版本的安装器。检查命令和保护规则见 [GitHub 协作](docs/github.md)。下一迭代见 [移动端移植](docs/next-mobile.md)。
+已安装相同版本编辑器和 .NET 导出模板的机器可自行指定 `-GodotExe`。导出生成 `dist/AfterHours-win-x64.zip` 和 `dist/AfterHours-orbit.zip`。第二条命令从前者制作当前版本的安装器。检查命令和保护规则见 [GitHub 协作](docs/github.md)。Android 通过 [tools/android/build.py](tools/android/build.py) 生成 APK，参阅 [Android Studio 环境和签名步骤](docs/next-mobile.md)。
 
 ## 署名
 

@@ -1,8 +1,8 @@
 # 《零点续币》总体架构
 
-**v2026.12.0 · Windows x64 单机版**　[构件设计](components.md) · [卡带接口](arcade.md) · [构建与协作](github.md) · [返回首页](../README.md)
+**v2026.12.0 · Windows x64 与 Android ARM64**　[构件设计](components.md) · [卡带接口](arcade.md) · [构建与协作](github.md) · [返回首页](../README.md)
 
-游戏在一个 Godot 4.8 .NET 进程内运行。C# 宿主负责界面、剧情、内置玩法和存档。剧情和素材随游戏安装在本地，进度写入当前 Windows 用户的目录。正常游玩无需连接 GitHub、登录账号或启动数据库。
+游戏在一个 Godot 4.8 .NET 进程内运行。C# 宿主负责界面、剧情、内置玩法和存档。剧情和素材随游戏安装在本地，进度写入各平台的用户数据目录。正常游玩无需连接 GitHub、登录账号或启动数据库。
 
 ## 运行边界
 
@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart TD
-    User["玩家"] -->|键鼠输入| Host["Godot 主场景 · Main"]
+    User["玩家"] -->|键鼠或触控| Host["Godot 主场景 · Main"]
     Host -->|加载并推进| Story["剧情 · Book 与 Session"]
     Host -->|调用| Screen["界面与影音演出"]
     Host -->|保存和恢复| Save["存档 · Saves"]
@@ -37,7 +37,22 @@ flowchart TD
 | [content/arcade/](../content/arcade)、[expansions/](../expansions) | 内置卡带、公共文案、外部关卡与脚本 | 进入游戏机或挑战页时扫描，游戏机支持重新扫描。脚本在确认启动后读取 |
 | `user://saves/` | 用户进度、跨周目解锁与设置 | 随读写生效，升级时保留 |
 
-在编辑器里，根目录由 `res://` 转为本地路径。导出后，[Main._Ready](../src/Main.cs) 以可执行文件所在目录为根，启动游戏时的工作目录不会改变查找位置。Windows 默认存档位于 `%APPDATA%/Godot/app_userdata/AfterHours/saves/`。修改 [project.godot](../project.godot) 的项目名之前，要安排旧存档目录迁移。
+在编辑器里，根目录由 `res://` 转为本地路径。Windows 导出后，[Main._Ready](../src/Main.cs) 以可执行文件所在目录为根，启动游戏时的工作目录不会改变查找位置。Windows 默认存档位于 `%APPDATA%/Godot/app_userdata/AfterHours/saves/`。修改 [project.godot](../project.godot) 的项目名之前，要安排旧存档目录迁移。
+
+### Android 平台适配
+
+[构建脚本](../tools/android/build.py) 将 `assets/`、`content/`、`expansions/relay/` 与 `credits/` 打进 APK。启动时 [Main](../src/Main.cs) 在读取 UI 和剧情之前调用 [InitializeMobileContent](../src/MobileFiles.cs)，把解包后的绝对路径交给原有的 C# 文件读取逻辑。
+
+| 位置 | 用途 |
+| --- | --- |
+| `res://bootstrap/base.zip`、`base.sha256` | 随包只读内容和摘要。相同版本号重打包也能按内容区别更新 |
+| `user://base/<摘要>/` | 可复用的基础内容。首次或摘要变化时在 `base/staging/` 校验解包，完成后再切换目录 |
+| `user://expansions/<id>/` | 独立导入的用户卡带。基础内容更新不触碰此目录和 `user://saves/` |
+| `user://import-staging/` | [导入器](../src/Core/MobileFiles.cs) 在扫描目录外检查单卡 ZIP，通过后才移动到扩展目录 |
+
+[移动端布局](../src/MobileLayout.cs) 将 1600 × 900 交互画布等比放入安全区，背景延伸至视口边缘。[游戏机](../src/Menus.cs) 的「＋」打开原生文件选择器，Godot `FileAccess` 读取系统返回的 URI。[Catalog](../src/Arcade/Catalog.cs) 依次扫描内置卡带、随包扩展、用户卡带。启动脚本仍需确认来源，A、B 共用下方的结算路径。
+
+切后台时停止自动推进，暂停小游戏与场景树，写入已签名周目的自动档和全局设置。恢复后重新计算安全区。进程被回收时按磁盘断点恢复，未结算的挑战回到开局前，已结算则回到结果台词。
 
 ## 一次游玩的数据流
 
@@ -80,7 +95,7 @@ flowchart TD
 
 ## 交付前如何验证
 
-从仓库根目录执行下列检查。第一组需要 .NET 10 SDK，第二组还需要 Godot 4.8 .NET。运行导出检查时使用 Windows 和 PowerShell 7.2 或更新版本。
+从仓库根目录执行下列检查。第一组需要 .NET 10 SDK，第二组还需要 Godot 4.8 .NET。Windows 导出检查使用 PowerShell 7.2 或更新版本，Android 导出与设备测试见 [Android 指南](next-mobile.md)。
 
 ```sh
 dotnet build AfterHours.csproj
@@ -102,5 +117,6 @@ pwsh -File tools/export.ps1 -InstallGodot
 | [.NET 测试](../tests/Program.cs) | [测试项目](../tests/Checks.csproj) 直接编译核心和规则源码。检查场景可达性、解锁门槛、分数边界、剧本时长、存档与卡带校验。可达性验证按已解锁集合分轮执行，时长估算另行枚举不重复节点的路径 |
 | Godot 冒烟测试 | `--smoke` 使用临时存档，检查签名、界面、内置游戏和音乐，逐段播放视频到自然结束，最终输出 `AFTERHOURS_OK`。普通冒烟测试不会启动外部脚本 |
 | [Windows 导出](../tools/export.ps1) 与 [CI](../.github/workflows/ci.yml) | 在干净目录导出，先验证无外部脚本的本体。用单独的示例插件包和[输入序列](../tests/orbit.json)验证运行中装卸、通关及剧情回调，检查 `AFTERHOURS_PLUGIN_OK`，再比对 EXE、PCK、DLL 的 SHA-256 |
+| [Android 构建与测试](../.github/workflows/android.yml) | 构建 ARM64 和 x86_64 测试 APK，检查离线内容和签名。在 Android Studio 虚拟设备上运行 [卡带导入测试](../tools/android/smoke.py)，保存截图和日志 |
 
-自动检查无法判断文字遮挡、镜头连贯性和配乐衔接。发布前还需在 Windows 实际运行发行包，检查输入法签名、快速回退、存档重启、插件授权取消、结果视频跳过及切换曲目。移动端仍属[后续迭代](next-mobile.md)。
+自动检查无法判断文字遮挡、镜头连贯性和配乐衔接。发布前还需在 Windows 实际运行发行包，检查输入法签名、快速回退、存档重启、插件授权取消、结果视频跳过及切换曲目。Android 还需完成[真机验收](next-mobile.md#真机待验收)。

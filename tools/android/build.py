@@ -36,7 +36,9 @@ def run(*args, cwd=None):
 
 
 def build(args):
-    tools = Path(args.build_tools)
+    tools = Path(args.build_tools).resolve()
+    align = tools / ("zipalign.exe" if os.name == "nt" else "zipalign")
+    signer = tools / ("apksigner.bat" if os.name == "nt" else "apksigner")
     engine = args.godot
     if not subprocess.check_output([engine, "--version"], text=True).startswith("4.8.stable.mono."):
         raise SystemExit("Expected Godot 4.8 .NET")
@@ -54,7 +56,7 @@ def build(args):
         shutil.copytree(root / "src", project / "src")
         for f in ["AfterHours.csproj", "AfterHours.sln", "project.godot", "Main.tscn", "icon.svg", "icon.svg.import"]:
             shutil.copyfile(root / f, project / f)
-        preset = (root / "export_presets.cfg").read_text()
+        preset = (root / "export_presets.cfg").read_text(encoding="utf-8")
         preset = re.sub(r"(?m)^version/code=.*$", f"version/code={args.code}", preset)
         preset = re.sub(r'(?m)^version/name=.*$', f'version/name="{version}"', preset)
         if args.test:
@@ -66,7 +68,7 @@ def build(args):
         run("dotnet", "build", "AfterHours.csproj", cwd=project)
         run(engine, "--headless", "--import", cwd=project)
         run(engine, "--headless", "--export-release", "Android", str(work / "raw.apk"), cwd=project)
-        run(tools / "zipalign", "-P", "16", "-f", "4", work / "raw.apk", work / "aligned.apk")
+        run(align, "-P", "16", "-f", "4", work / "raw.apk", work / "aligned.apk")
         abi, managed = ("x86_64", "x86_64") if args.x64 else ("arm64-v8a", "arm64")
         with ZipFile(work / "aligned.apk") as apk:
             for item in [f"lib/{abi}/libgodot_android.so", f"lib/{abi}/libmonosgen-2.0.so",
@@ -84,10 +86,10 @@ def build(args):
             run("keytool", "-genkeypair", "-alias", args.alias, "-keystore", key, "-storepass:env",
                 "AFTERHOURS_STORE_PASS", "-keyalg", "RSA", "-keysize", "3072", "-validity", "30",
                 "-dname", "CN=AfterHours Test Only")
-        run(tools / "apksigner", "sign", "--ks", key, "--ks-key-alias", args.alias,
+        run(signer, "sign", "--ks", key, "--ks-key-alias", args.alias,
             "--ks-pass", "env:AFTERHOURS_STORE_PASS", "--out", work / "signed.apk", work / "aligned.apk")
-        run(tools / "apksigner", "verify", "--verbose", "--print-certs", work / "signed.apk")
-        run(tools / "zipalign", "-c", "-P", "16", "4", work / "signed.apk")
+        run(signer, "verify", "--verbose", "--print-certs", work / "signed.apk")
+        run(align, "-c", "-P", "16", "4", work / "signed.apk")
         dest = root / "dist" / (f"AfterHours-{version}-android-{managed}" + ("-test" if args.test else "") + ".apk")
         dest.parent.mkdir(exist_ok=True)
         shutil.copyfile(work / "signed.apk", dest)

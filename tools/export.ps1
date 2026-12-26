@@ -65,6 +65,11 @@ try {
                         'Main.tscn', 'icon.svg', 'icon.svg.import', 'src', 'content', 'assets', 'credits')) {
         Copy-Item -LiteralPath (Join-Path $root $item) -Destination $project -Recurse -Force
     }
+    # The Android preset starts adb with the staging folder as its working
+    # directory. Never start or shut down a developer's adb for Windows builds.
+    $presets = Join-Path $project 'export_presets.cfg'
+    $desktop = (Get-Content -LiteralPath $presets -Raw -Encoding utf8) -split '(?m)^\[preset\.1\]', 2
+    Set-Content -LiteralPath $presets -Value $desktop[0] -Encoding utf8NoBOM -NoNewline
     Get-ChildItem -LiteralPath "$root/tests" -Force |
         Where-Object Name -NotIn @('bin', 'obj', 'orbit.json') |
         Copy-Item -Destination "$project/tests" -Recurse -Force
