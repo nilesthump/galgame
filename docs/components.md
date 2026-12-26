@@ -1,0 +1,162 @@
+# 《零点续币》构件设计
+
+**v2026.12.0**　[总体架构与验证](architecture.md) · [卡带协议](arcade.md) · [返回首页](../README.md)
+
+排查问题时先区分三个对象。`Book` 描述所有可能的剧情，`Session` 记录这个周目走到了哪一句，`Main` 把该位置呈现给玩家。换页可以销毁当前控件，剧情位置和持久化进度各有自己的生命周期。
+
+## 1. 代码依赖和职责
+
+```mermaid
+flowchart TD
+    Root["Main · Godot Control"] -->|推进剧情| State["Session"]
+    Root -->|文件读写| IO["Saves"]
+    Root -->|发现卡带| Index["Catalog"]
+    State --> Graph["Book 与 Episode"]
+    State --> Profile["Profile"]
+    IO --> Data["Slot 与 Profile 文件"]
+    Index --> Cart["Cartridge 清单"]
+    Cart -->|宿主传入所选卡带| Play["StartCabinet"]
+    Play -->|内置规则| A["Cabinet"]
+    Play -->|独立脚本| B["PluginHost"]
+    A --> Logic["Cable 或 Dash"]
+    B --> Script["外部 Control 实例"]
+```
+
+箭头表示主要调用或数据依赖。图中的 `PluginHost` 是 [Main 分部类](../src/PluginHost.cs) 的文件名。宿主可直接访问共享字段，修改同名回调时要一起检查其他分部文件。
+
+| 构件 | 拥有的状态 | 关键入口和责任 |
+| --- | --- | --- |
+| [Main.cs](../src/Main.cs) | `_page`、`_surface`、`_escape`、图片缓存 | `_Ready` 初始化。每次 `Screen` 隐藏旧页面并排队释放，创建新容器，更新返回动作 |
+| [Dialogue.cs](../src/Dialogue.cs) | 打字、自动播放及快进计时器 | `ShowLine` 根据当前节点绘制，`Advance` 决定是否切页。统一处理卡带成绩和结果演出 |
+| [Badge.cs](../src/Badge.cs) 与 [Menus.cs](../src/Menus.cs) | 签名输入、档位和菜单状态 | 读档先尝试恢复临时 `Session`，补签确认后再替换 `_run`。设置和相册访问 `Profile` |
+| [Book.cs](../src/Core/Book.cs) | `Start` 和 `Nodes` | 启动时装配、展开并校验外部剧情。`Episode.Paths()` 枚举静态出口 |
+| [Session.cs](../src/Core/Session.cs) | `At`、`Past`、`Hero` 和共享的 `Profile` 引用 | `Step`、`Choose`、`Settle`、`Undo`、`Restore` 操作位置。该文件也包含独立的文件读写类 `Saves` |
+| [Music.cs](../src/Music.cs) 与 [Movies.cs](../src/Movies.cs) | 常驻音乐播放器和当前短片 | `Cue` 选曲，`FadeMusic` 每帧混音，`PlayMovie` 管理短片、解锁和返回动作 |
+
+`src/Core`、[Catalog](../src/Arcade/Catalog.cs)、[Cable](../src/Arcade/Cable.cs) 和 [Dash](../src/Arcade/Dash.cs) 仅依赖 .NET。新增规则时，将可独立检查的数据和计算留在这些文件中，将 Godot 控件、输入事件和媒体播放放在宿主一侧。[Checks.csproj](../tests/Checks.csproj) 会把这些纯 C# 源码编入独立测试程序。
+
+## 2. 剧情文件怎样进入存档
+
+```mermaid
+flowchart TD
+    Files["分章 JSON 文件"] --> Parse["解析 Episode 并登记唯一 ID"]
+    Parse --> Normal["普通场景"]
+    Parse --> Shared["按文件名排序的共享往事"]
+    Normal --> Join["展开 memories 并接回 next"]
+    Shared --> Join
+    Join --> Check["检查出口、资源与解锁条件"]
+    Check --> Graph["Book.Nodes"]
+    Graph --> Position["Position · 节点键和行号"]
+    Position --> Save["Slot · 当前与历史位置"]
+```
+
+一个 session 文件存放一场戏。运行时的 `Session` 对象管理整个周目。v2026.12.0 的 247 个剧情文件包含 23 个共享往事文件。按各个入口展开后，224 个普通节点加上 153 个往事节点，共有 377 个可供存档定位的节点。
+
+**实际例子。** [gpt_recall](../content/story/01_gpt/04_gpt_recall.json) 声明 `memories: ["memory_gpt"]` 和 `next: "gpt_return"`。装配时，`Book.LoadSessions` 把 [memory_gpt](../content/story/memory_gpt) 的四场戏接到该入口后面。第一场的运行时键是 `gpt_recall.gpt_memory_01`。另一条线引用同一份文件时，键的前缀随入口变化。读档无需额外保存返回栈。
+
+| 字段或操作 | 运行时约定 | 维护时容易遗漏的地方 |
+| --- | --- | --- |
+| `id` 和 `lines` | 源 ID 只含 ASCII 字母、数字或下划线，忽略大小写判重。引用按实际大小写查找。每行是说话人和正文 | 更名会影响跳转或旧档。行号从 0 开始，前插一行可能使旧档合法却错位 |
+| `signature` 和 `{hero}` | 签名只在起始场景的末行触发。输入去首尾空白，最多 12 个 Unicode 标量值，拒绝空白名、控制字符和占位符本身 | `Sign` 每局只成功一次。角色称呼用完整输入，签名前的台词不得引用姓名 |
+| `next` 和 `memories` | `Step` 优先移到下一行，末行才沿 `next` 转移。往事只在装配阶段获得出口 | 共享文件不能自带出口或嵌套往事。普通文件改名不影响 ID，往事文件改名可能改变顺序 |
+| `choices` 和 `requires` | 1 至 4 个选项，至少一个无门槛。`Available` 过滤掉尚未集齐所需结局的选项，`Choose` 再次检查 | `Paths()` 包含未解锁出口，仅按其枚举不能判断玩家此刻可走的路线 |
+| `arcade` 和 `ending` | 挑战由 `Settle` 跳转。结局由 `Unlock` 把独立的结局 ID 加入 `Profile.Endings` | `next`、`choices`、`arcade`、`ending` 四类出口必须且只能选一类。改结局 ID 还会影响门槛和相册 |
+
+## 3. 游戏机与结果契约
+
+```mermaid
+sequenceDiagram
+    participant H as Main 宿主
+    participant C as Catalog
+    participant G as 本局游戏
+    participant S as Session
+    H->>C: 扫描内置与扩展目录
+    C-->>H: 返回有效卡带和警告
+    alt 挑战前跳过
+        H->>S: Settle(null)
+    else 进入游戏
+        alt A 内置玩法或数据关卡
+            H->>G: Cabinet.Start 并传入回调
+            G-->>H: completed(score)
+        else B 玩家已确认插件来源
+            H->>G: 创建 Control 并连接 finished
+            H->>G: start(info)
+            G-->>H: finished(score)
+        end
+        H->>H: 清理本局并按卡带 ID 更新最高分
+        alt 来自剧情
+            H->>S: Settle(score)
+        else 来自自由游戏
+            H->>H: 返回卡带列表
+        end
+    end
+```
+
+**发现。** `Catalog.Scan` 先读 [cabinet.json](../content/arcade/cabinet.json)，再依次检查 `content/arcade/` 和 `expansions/` 的直接子目录。每组按目录名排序，先通过校验的同名 ID 优先。单份清单错误会告警并跳过，公共文案校验失败则返回空列表。扫描脚本卡带时只检查清单和入口文件信息。
+
+**启动。** `kind` 决定执行方式，`External` 表示目录来源。因此 [relay](../expansions/relay/manifest.json) 虽在扩展目录，仍使用 A 的接线引擎。B 的 [orbit](../expansions/orbit/manifest.json) 自带[玩法脚本](../expansions/orbit/main.gd)，仅在玩家确认后由宿主读入。
+
+| 契约 | A · 内置规则 | B · 独立玩法 |
+| --- | --- | --- |
+| 实例 | [Cabinet](../src/Arcade/Cabinet.cs) 临时覆盖剧情页。接线用端口位掩码追踪通路，飞行按最多 1/120 秒的子步判定碰撞 | [PluginHost](../src/PluginHost.cs) 重新检查并加载入口，要求直接继承 `Control`，接收 `start(info: Dictionary)` 并声明 `finished(score: int)` |
+| 暂停与重开 | `Cabinet` 持有准备、运行、暂停、胜负和关闭状态。重置时创建新规则对象 | 宿主控制根节点的 `ProcessMode`。重开沿用已加载的脚本并新建实例，下一次从列表启动才重读源文件 |
+| 结算一次 | `Close` 清空回调后再调用它，宿主释放柜机 | `Finish` 比对当前实例，清理后将分数限制为 0 至 100，忽略旧实例或重复信号 |
+| 用户放弃 | 未获胜时退出返回 0，已胜利时退出保留成绩 | 宿主的退出动作返回 0，取消启动授权则回到之前的选择页 |
+
+**分支。** `ArcadeResult` 按实际游玩的卡带 ID 更新最高分。剧情仍由当前场景的 `Challenge.Result(int?)` 决定，换卡不会替换这四个出口。以 [gpt_game](../content/story/01_gpt/18_gpt_game.json) 为例，默认卡带是 `dash`，换成 `orbit` 后同样适用下表。
+
+| 值 | 出口 | 结果场景 | 视频 | 音乐 |
+| --- | --- | --- | --- | --- |
+| 90–100 | `excellent` | [gpt_best](../content/story/01_gpt/19_gpt_best.json) | `gpt_1` | `gpt` |
+| 60–89 | `win` | [gpt_win](../content/story/01_gpt/20_gpt_win.json) | `gpt_1` | `gpt` |
+| 0–59 | `lose` | [gpt_lose](../content/story/01_gpt/21_gpt_lose.json) | `gpt_2` | `memory` |
+| `null` | `skip` | [gpt_skip](../content/story/01_gpt/22_gpt_skip.json) | 无 | `gpt` |
+
+## 4. 先记录结果，再播放视频
+
+```mermaid
+sequenceDiagram
+    participant H as 宿主
+    participant S as Session
+    participant F as Saves
+    participant V as 视频播放器
+    H->>S: Settle 并移到结果节点首行
+    H->>F: 写入自动档 slot-0
+    opt 结果节点指定了可播放的视频
+        H->>V: 选曲并启动播放
+        H->>F: 首次播放时保存视频解锁
+        V-->>H: 播完或玩家略过
+    end
+    H->>H: ShowLine 显示结果台词
+```
+
+`Settle` 的顺序决定了读档语义。游戏在挑战前和结果节点首行各尝试保存一次。保存成功后，中途关闭小游戏会回到挑战位置，在视频中退出则会回到结果台词。加载存档直接调用 `ShowLine`，不会自动重播短片。单纯在普通 `next` 目标上添加 `movie` 也不会触发这条播放路径。
+
+- `PlayMovie` 的结束回调由 `closed` 防止重复执行。正常模式下，缺文件或无法启动会提示并继续。播放超过 15 秒仍未结束时，看门狗会结束播放。引入更长的短片需同步评估这项限制和导出脚本的测试超时。
+- `ShowLine` 优先展示 `still`，其次展示 `bg`。无独立定格、背景名不以 `cg_` 开头且说话人是女主时才显示头像。旁白和玩家不显示头像。
+- `Cue` 忽略与当前相同的曲目 ID。换曲时从当前混音开始，1.25 秒内完成交叉淡化。视频与其结果台词共用曲目。相册播放按视频 ID 查找关联场景，因此同一短片的所有引用必须使用相同 `bgm`。
+
+## 5. 存档兼容与恢复
+
+| 文件 | 内容 | 生命周期 |
+| --- | --- | --- |
+| `slot-0.json`、`slot-1.json` 到 `slot-6.json` | `current`、`past`、`saved`、`hero` | 自动档和六个手动档。每档独立记录姓名与位置，历史最多 512 条 |
+| `profile.json` | `endings`、`movies`、`best`、`music`、`speed`、`fullscreen` | 整个用户共享。读档和回退不会降低最高分或撤销已解锁内容 |
+
+`Saves.Write` 先写同目录的 `.json.tmp`。新档用 `File.Move`，覆盖已有档用 `File.Replace` 并保留上一版 `.json.bak`。写入失败会在界面提示。自动档、手动档与全局进度分别写入，跨文件没有事务保证。
+
+1. `Saves.Read` 先读主文件，读取或反序列化失败时会尝试备份。使用 camelCase 字段名，未声明的 JSON 属性会被拒绝。新增字段应允许旧档缺失，并在发布前测试旧档。
+2. `Session.Restore` 检查当前位置是否存在且行号有效，过滤无效历史并保留最后 512 条。**主文件能解析但节点失效时，恢复会失败，不会自动再试备份。**
+3. `Load` 先构造候选周目。旧档缺少有效姓名时，补签确认后才继续，手动旧档也会回写姓名。取消补签不会把候选周目写入自动档。
+
+## 6. 维护时怎样定位故障
+
+| 可观察现象 | 优先检查 | 可复用验证 |
+| --- | --- | --- |
+| 启动报场景或字段错误 | `Book.Open` 及异常中的路径、节点 ID 和字段名。检查大小写、出口数量与引用 | `CheckSessions`、`CheckStory` |
+| 读档跳错句或回忆结束走错线 | 旧档的 `current.node`、`current.line`，入口 ID、共享文件顺序和 `next` | `CheckName`、`CheckSaves`，另取上一版真实档位验证 |
+| 列表为空或新插件不出现 | 公共文案、清单层级、重复 ID 和 `Catalog.Scan` 的警告。确认在插件目录上一级执行扫描 | `CheckArcade`、`CheckPlugins` |
+| 插件能显示却无法启动 | 确认来源后检查入口的类、方法、信号签名及 Godot 日志。脚本与宿主共用进程，不能依赖宿主隔离脚本错误 | [PluginCheck.cs](../src/PluginCheck.cs) 和 [orbit.json](../tests/orbit.json) |
+| 视频缺失或音乐不切换 | 先查结果节点 `movie`、`bgm`、`track.*` 和文件路径，再查播放启动与解码。正常模式下无法加载的曲目会被跳过 | `CheckResults`、`CheckMusic`、`SmokeMovie` 和 `SmokeMusic` |
+
+测试入口见 [Program.cs](../tests/Program.cs)，运行命令见[总体架构](architecture.md)。运行时允许玩家移除默认卡带或出现短片缺失，构建测试会向 `Book.Open` 传入卡带 ID 集合，从而严格检查默认卡带与视频依赖。

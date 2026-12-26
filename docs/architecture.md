@@ -1,0 +1,105 @@
+# 《零点续币》总体架构
+
+**v2026.12.0 · Windows x64 单机版**　[构件设计](components.md) · [卡带接口](arcade.md) · [构建与协作](github.md) · [返回首页](../README.md)
+
+游戏在一个 Godot 4.5.1 .NET 进程内运行。C# 宿主负责界面、剧情、内置玩法和存档。剧情和素材随游戏安装在本地，进度写入当前 Windows 用户的目录。正常游玩无需连接 GitHub、登录账号或启动数据库。
+
+## 运行边界
+
+图中实线表示运行时调用或读写，虚线表示返回小游戏成绩。自由游戏和剧情挑战都由宿主启动。网页、宣传视频和发行服务均不参与游戏运行。
+
+```mermaid
+flowchart TD
+    User["玩家"] -->|键鼠输入| Host["Godot 主场景 · Main"]
+    Host -->|加载并推进| Story["剧情 · Book 与 Session"]
+    Host -->|调用| Screen["界面与影音演出"]
+    Host -->|保存和恢复| Save["存档 · Saves"]
+    Story -->|读取| Scripts["外置剧情 JSON"]
+    Screen -->|读取| Media["文本、图片、音乐和视频"]
+    Screen -->|选择卡带| Games["游戏机 · 扫描与启动"]
+    Games -->|关卡数据| Builtin["A · 接线和飞行"]
+    Games -->|确认信任后| Plugin["B · GDScript 插件"]
+    Save -->|读写| Disk["当前用户的 JSON 文件"]
+    Builtin -.-> Result["本局得分"]
+    Plugin -.-> Result
+    Result -.-> Host
+```
+
+`Main`、界面和影音在代码中属于同一个分部类。图中将职责分开，便于定位修改。独立小游戏和宿主共享进程权限。**只运行可信插件**，脚本的死循环也会阻塞宿主。
+
+### 运行目录决定数据归属
+
+| 位置 | 所有者和用途 | 更改何时生效 |
+| --- | --- | --- |
+| `AfterHours.exe`、`AfterHours.pck`、`data_AfterHours_windows_x86_64/` | Godot 启动器、场景与 .NET 运行库，含 `AfterHours.dll` | 修改 C#、主场景或引擎配置后，重新导出成套程序 |
+| [content/ui.json](../content/ui.json)、[content/story/](../content/story) | 标题与控件文案、说话人、曲名、分章剧本 | 启动时读取。只改外置数据可重启验证 |
+| [assets/](../assets) | WebP 图片、Ogg Vorbis 音乐、Ogg Theora 视频 | 启动时加载音乐，图片按需缓存，视频按文件播放。替换后重启可避免混用新旧素材 |
+| [content/arcade/](../content/arcade)、[expansions/](../expansions) | 内置卡带、公共文案、外部关卡与脚本 | 进入游戏机或挑战页时扫描，游戏机支持重新扫描。脚本在确认启动后读取 |
+| `user://saves/` | 用户进度、跨周目解锁与设置 | 随读写生效，升级时保留 |
+
+在编辑器里，根目录由 `res://` 转为本地路径。导出后，[Main._Ready](../src/Main.cs) 以可执行文件所在目录为根，启动游戏时的工作目录不会改变查找位置。Windows 默认存档位于 `%APPDATA%/Godot/app_userdata/AfterHours/saves/`。修改 [project.godot](../project.godot) 的项目名之前，要安排旧存档目录迁移。
+
+## 一次游玩的数据流
+
+```mermaid
+flowchart TD
+    Start["启动 · 读取用户设置和外置内容"] --> Title["标题页"]
+    Title -->|新游戏| Sign["序章 · 工牌签名"]
+    Title -->|继续或读取| Resume["恢复节点和行号"]
+    Sign --> Scene["显示台词和场景配乐"]
+    Resume --> Scene
+    Scene -->|走到末行| Exit{"场景出口"}
+    Exit -->|next| Scene
+    Exit -->|choices| Choice["按已解锁结局筛选选项"]
+    Choice --> Scene
+    Exit -->|arcade| Challenge["选择卡带或跳过"]
+    Challenge --> Reaction["进入结果节点并自动存档"]
+    Reaction -->|可选视频结束或略过| Scene
+    Exit -->|ending| Finale["解锁结局并保存进度"]
+    Finale --> Title
+```
+
+1. [Main.tscn](../Main.tscn) 挂载 `Main`。启动时读取 `Profile`，加载 UI 和剧情图，准备音乐并显示标题。剧本格式或必要依赖校验失败时，启动流程进入错误页。
+2. 新游戏从 [index.json](../content/story/index.json) 指向的 `door` 开始。签名完成后进入 `door_reply` 并写自动档。签名前退出保留原自动档。没有姓名的旧档先补签，再回到原来的位置。
+3. `Session` 保存当前节点、行号、回退历史和姓名。`Main` 按当前节点显示场景。普通推进、选项和挑战都会改变位置。进入新节点、挑战前、结算后及正常退出等时机会更新自动档。
+4. 结局、已播放视频、卡带最高分和偏好设置由 `Profile` 跨周目保留。例如 [meet](../content/story/00_opening/13_meet.json) 的隐藏选项检查五个个人结局 ID。完成五条线后，重读分线前的存档也可使用该选项。
+
+标题页的「游戏机」允许独立游玩，成绩只参与最高分更新。「回忆相册」可回看已解锁的插画、视频，也可进入点唱机。这些操作无需创建新周目。
+
+## 改动会影响哪里
+
+| 维护任务 | 修改入口 | 需要保持的行为 |
+| --- | --- | --- |
+| 改一段对白或插入往事 | [分章剧本](../content/story)、[Book](../src/Core/Book.cs) | 尽量保留节点 ID 与行顺序。插入内容前检查旧位置是否仍指向原句 |
+| 改姓名、存档字段或结局门槛 | [Session 与 Saves](../src/Core/Session.cs)、[读档界面](../src/Menus.cs) | 用无姓名旧档、已签名档和已解锁档各走一遍。确保回退不会清掉全局进度 |
+| 新增胜负演出或替换音乐 | [结算](../src/Dialogue.cs)、[视频](../src/Movies.cs)、[配乐](../src/Music.cs) | 同一视频的曲目一致，跳过挑战与中断视频分别验证。按[角色设定](characters.md)检查镜头 |
+| 复用已有规则制作新关卡 | [relay 数据卡带](../expansions/relay/manifest.json) | 清单只含数据，通过现有规则验证 |
+| 增加独立玩法 | [orbit 脚本卡带](../expansions/orbit)、[接口约定](arcade.md) | 只需部署到扩展目录，重新扫描即可启动。剧情只依赖结算结果 |
+| 修改内置玩法或脚本接口 | [Arcade](../src/Arcade)、[PluginHost](../src/PluginHost.cs) | 同时验证内置、数据关卡、独立插件和未安装插件的情形 |
+
+## 交付前如何验证
+
+从仓库根目录执行下列检查。第一组需要 .NET 8 SDK，第二组还需要 Godot 4.5.1 .NET。运行导出检查时使用 Windows 和 PowerShell 7.2 或更新版本。
+
+```sh
+dotnet build AfterHours.csproj
+dotnet run --project tests/Checks.csproj -- .
+```
+
+```sh
+godot --headless --import
+godot --headless -- --smoke
+```
+
+```powershell
+pwsh -File tools/export.ps1 -InstallGodot
+```
+
+| 检查层次 | 检查内容与证据 |
+| --- | --- |
+| [本地提交钩子](../.githooks/pre-commit) | 执行 `git config core.hooksPath .githooks` 后生效。从暂存区还原临时工作树，检查差异、构建并运行测试，避免未暂存文件掩盖缺漏 |
+| [.NET 测试](../tests/Program.cs) | [测试项目](../tests/Checks.csproj) 直接编译核心和规则源码。检查场景可达性、解锁门槛、分数边界、剧本时长、存档与卡带校验。可达性验证按已解锁集合分轮执行，时长估算另行枚举不重复节点的路径 |
+| Godot 冒烟测试 | `--smoke` 使用临时存档，检查签名、界面、内置游戏和音乐，逐段播放视频到自然结束，最终输出 `AFTERHOURS_OK`。普通冒烟测试不会启动外部脚本 |
+| [Windows 导出](../tools/export.ps1) 与 [CI](../.github/workflows/ci.yml) | 在干净目录导出，先验证无外部脚本的本体。用单独的示例插件包和[输入序列](../tests/orbit.json)验证运行中装卸、通关及剧情回调，检查 `AFTERHOURS_PLUGIN_OK`，再比对 EXE、PCK、DLL 的 SHA-256 |
+
+自动检查无法判断文字遮挡、镜头连贯性和配乐衔接。发布前还需在 Windows 实际运行发行包，检查输入法签名、快速回退、存档重启、插件授权取消、结果视频跳过及切换曲目。移动端仍属[后续迭代](next-mobile.md)。

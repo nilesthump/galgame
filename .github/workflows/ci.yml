@@ -29,6 +29,22 @@ jobs:
         shell: pwsh
         run: ./tools/export.ps1 -InstallGodot
 
+      - name: Verify version, build installer and test installation and removal
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          if ((Get-Content project.godot) -cnotcontains ('config/version="' + $version + '"')) {
+            throw 'Godot version must match VERSION.'
+          }
+          ./tools/installer.ps1 -Version $version -Verify
+
+      - name: Upload the tested Windows installer
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/*-Setup-x64.exe
+          if-no-files-found: error
+          archive: false
+
       - name: Upload the standalone Windows host
         uses: actions/upload-artifact@v7
         with:
