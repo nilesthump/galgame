@@ -92,7 +92,7 @@ public partial class Main
             Cinema();
             Home();
             GD.Print("AFTERHOURS_OK");
-            GetTree().Quit();
+            StopMusicAndQuit();
         }
         Next();
     }

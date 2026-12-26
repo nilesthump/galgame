@@ -71,6 +71,16 @@ public partial class Main
             track.Player.VolumeLinear=Mathf.Sqrt(track.Power)*(_profile.Music/16f);
     }
 
+    private void StopMusicAndQuit()
+    {
+        // Let the audio thread release all voices, including outgoing fades,
+        // before the scene tree disposes the Ogg streams.
+        var tree=GetTree();
+        foreach (var track in _tracks.Values) track.Player.Stop();
+        QueueFree();
+        tree.CreateTimer(0.25).Timeout+=()=>tree.Quit();
+    }
+
     private void Jukebox(int page=0)
     {
         Menu(Page.Gallery,T("jukebox"),Gallery);

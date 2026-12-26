@@ -57,6 +57,7 @@ public partial class Main : Control
             LoadMusic();
             if (_profile.Fullscreen) SetScreen();
             Home();
+            GetTree().AutoAcceptQuit=false;
             if (pluginCheck) CheckPlugin(args[1], args[2]);
             else if (_smoke) Smoke();
         }
@@ -231,12 +232,12 @@ public partial class Main : Control
     {
         Persist();
         if (_run!=null) Save(0);
-        GetTree().Quit();
+        StopMusicAndQuit();
     }
 
     public override void _Notification(int what)
     {
         if (what==NotificationApplicationFocusOut && _plugin!=null && !_pauseMask.Visible) TogglePluginPause();
-        if (what==NotificationWMCloseRequest && _run != null) Save(0);
+        if (what==NotificationWMCloseRequest && !GetTree().AutoAcceptQuit) Quit();
     }
 }

@@ -131,7 +131,7 @@ public partial class Main
             Check(Scan().Select(c => c.Id).SequenceEqual(before.Select(c => c.Id)),
                 "Removal restored original catalog");
             GD.Print("AFTERHOURS_PLUGIN_OK");
-            GetTree().Quit();
+            StopMusicAndQuit();
         }
         catch (Exception ex)
         {
