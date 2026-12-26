@@ -121,6 +121,14 @@ jobs:
             [[ $(gh api "$repo/git/ref/tags/$version" --jq .object.sha) == "$EXPECTED_TAG" ]]
             [[ $(gh api "$repo/compare/$EXPECTED_TAG...$GITHUB_SHA" --jq .status) == ahead ]]
             [[ $(gh api "$repo/releases/tags/$version" --jq .immutable) == false ]]
+            # An Android release is signed separately. Preserve its checksum
+            # when rebuilding only Windows and the trailer at the same tag.
+            apk="AfterHours-$version-android-arm64.apk"
+            gh api "$repo/releases/tags/$version" --jq '.assets[].name' > "$RUNNER_TEMP/published-assets"
+            if grep -Fxq "$apk" "$RUNNER_TEMP/published-assets"; then
+              gh release download "$version" --pattern "$apk" --dir "$RUNNER_TEMP"
+              (cd "$RUNNER_TEMP" && sha256sum "$apk") >> SHA256SUMS.txt
+            fi
             gh release upload "$version" AfterHours-* SHA256SUMS.txt --clobber
             gh api --method PATCH "$repo/git/refs/tags/$version" -f sha="$GITHUB_SHA" -F force=false
             gh release edit "$version" --notes-file "$notes"

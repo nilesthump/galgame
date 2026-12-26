@@ -58,6 +58,12 @@ pwsh -File tools/protect-main.ps1
 4. [Windows 工作流](../.github/workflows/ci.yml)并行执行导出安装测试和实机录制，两项都通过才给当前提交打标签。发布作业下载同一次运行的产物，为两个 ZIP 加版本名，连同安装程序、实机 MP4、`SHA256SUMS.txt` 上传至 Release。随后调用 [Pages](../.github/workflows/pages.yml) 从该 Release 取回预告，核对 SHA-256，部署到[项目站点](https://nilesthump.github.io/galgame/)。
 5. 发布失败先检查是否已存在同名标签或草稿。仅网页失败时单独重跑 Game showcase。发布后打开下载区、预告及各角色主题曲，核对下载文件名和校验值。只改站点可直接更新 `site/`，独立部署不会重建安装包。
 
+### 已签名的 Android 安装包
+
+Android 发行包使用[正式签名步骤](next-mobile.md#正式签名与同版本重打包)，保管好密钥库与口令。测试工作流使用临时密钥和独立包名，生成的测试 APK 只用于验收。
+
+向现有 Release 添加 `AfterHours-<版本>-android-arm64.apk` 时，先核对包名、版本、签名和 SHA-256，再把 APK 的校验值补入原有 `SHA256SUMS.txt`，保留其余文件的记录。同步更新发行说明、README 与网页。若展示页包含 APK 链接，部署前会下载并校验 APK。之后同版本重建 Windows 时会保留该 APK 和校验值。
+
 ### 明确要求保留版本号时
 
 先确认原版已发布、标签是可快进的轻量标签且版本允许修改。将发布提交信息改为 `Rebuild v2026.12.0 at <当前标签的完整提交 SHA>`，并在发行说明注明替换内容。工作流检查版本、原标签和提交关系，重新验证本体及录像，替换同名附件和校验值，将标签快进到重建提交并更新网页。已下载的旧安装包不会自动改变。只有在确实需要替换线上文件时才使用这条命令。

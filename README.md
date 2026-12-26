@@ -1,6 +1,6 @@
 # 零点续币 · After Hours
 
-[游戏主页](https://nilesthump.github.io/galgame/) · [76 秒实机预告](https://nilesthump.github.io/galgame/trailer.mp4) · [Windows 安装包](https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-Setup-x64.exe) · [v2026.12.0 全部下载与校验值](https://github.com/nilesthump/galgame/releases/tag/v2026.12.0)
+[游戏主页](https://nilesthump.github.io/galgame/) · [76 秒实机预告](https://nilesthump.github.io/galgame/trailer.mp4) · [Android ARM64 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-android-arm64.apk) · [Windows 安装包](https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-Setup-x64.exe) · [v2026.12.0 全部下载与校验值](https://github.com/nilesthump/galgame/releases/tag/v2026.12.0)
 
 [总体架构](docs/architecture.md) · [构件设计](docs/components.md) · [卡带接口](docs/arcade.md) · [发布与维护](docs/github.md) · [Android 构建与验收](docs/next-mobile.md)
 
@@ -23,7 +23,7 @@
 
 ### Android ARM64
 
-安装签名 APK 即可离线游玩，运行库、剧情、图片、视频、配乐和基础卡带都在包内。首次启动会解包到应用私有目录。游戏横屏全屏运行，轻触推进，点「上一句」回退，对话中用系统返回打开设置。手机构建、模拟器测试和真机验收范围见 [Android 指南](docs/next-mobile.md)。
+在 Android 7.0 及以上的 ARM64 设备上[下载安装 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-android-arm64.apk)（约 89 MiB）即可离线游玩，运行库、剧情、图片、视频、配乐和基础卡带都在包内。首次启动会解包到应用私有目录。游戏横屏全屏运行，轻触推进，点「上一句」回退，对话中用系统返回打开设置。手机构建、模拟器测试和真机验收范围见 [Android 指南](docs/next-mobile.md)。
 
 ## 给工牌签名
 

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#080e20">
   <title>零点续币 · After Hours | 汐港街机厅的最后一夜</title>
-  <meta name="description" content="汐港最后一家街机厅即将断电。和五位 AI 老朋友重逢，决定最后一张明日券交给谁。Windows 单机视觉小说，含五条个人线、八个结局和可扩展的街机小游戏。">
+  <meta name="description" content="汐港最后一家街机厅即将断电。和五位 AI 老朋友重逢，决定最后一张明日券交给谁。下载《零点续币》Windows x64 版或 Android ARM64 版，离线体验五条个人线、八个结局和可扩展的街机小游戏。">
   <meta property="og:title" content="零点续币 · After Hours">
-  <meta property="og:description" content="零点之前，你想和谁约好明天？">
+  <meta property="og:description" content="零点之前，你想和谁约好明天？《零点续币》现可在 Windows 和 Android 上离线游玩。">
   <meta property="og:image" content="https://nilesthump.github.io/galgame/assets/art/title.webp">
   <meta property="og:url" content="https://nilesthump.github.io/galgame/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -18,6 +18,8 @@
   <a class="skip" href="#main">跳到正文</a>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="download-icon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="desktop" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-5 0h10"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><rect x="5.5" y="2" width="13" height="20" rx="2.5"/><path d="M11 18.5h2"/></symbol>
     <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z" fill="currentColor"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
@@ -50,7 +52,7 @@
           <a class="button" href="#download"><svg aria-hidden="true"><use href="#download-icon"/></svg>下载游戏</a>
           <a class="button secondary" href="trailer.mp4" aria-haspopup="dialog" aria-controls="cinema" data-trailer><svg aria-hidden="true"><use href="#play"/></svg>实机预告</a>
         </div>
-        <p class="info">Windows x64 <i></i> 单机视觉小说 <i></i> v2026.12.0</p>
+        <p class="info">Windows x64 <i></i> Android ARM64 <i></i> v2026.12.0</p>
       </div>
       <a class="scroll" href="#story"><svg aria-hidden="true"><use href="#arrow"/></svg>走进街机厅</a>
     </section>
@@ -199,12 +201,20 @@
       <div class="wrap">
         <p class="label" lang="en">05 &nbsp; / &nbsp; DOWNLOAD</p>
         <h2 id="download-title">零点续币 <a href="https://github.com/nilesthump/galgame/releases/tag/v2026.12.0">v2026.12.0</a></h2>
-        <p>Windows x64 · 简体中文 · 离线单机<br>首周目按默认自动播放平均约 66 分钟，不含选择等待、小游戏和视频。</p>
-        <div class="actions">
-          <a class="button" href="https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-Setup-x64.exe"><svg aria-hidden="true"><use href="#download-icon"/></svg>下载安装包 <small>EXE</small></a>
-          <a class="button secondary" href="https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-win-x64.zip"><svg aria-hidden="true"><use href="#download-icon"/></svg>免安装版 <small>ZIP</small></a>
+        <p>简体中文 · 离线单机 · 视觉小说<br>首周目按默认自动播放平均约 66 分钟，不含选择等待、小游戏和视频。</p>
+        <div class="platforms">
+          <div>
+            <a class="button" href="https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-Setup-x64.exe"><svg aria-hidden="true"><use href="#desktop"/></svg><span class="sr-only">下载</span>Windows x64 <small>EXE</small><svg aria-hidden="true"><use href="#download-icon"/></svg></a>
+            <p class="hint">安装包未签名，Windows 可能提示未知发布者。</p>
+            <p class="hint"><a href="https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-win-x64.zip">下载免安装版 ZIP</a>，完整解压后打开 <code>AfterHours.exe</code>。</p>
+          </div>
+          <div>
+            <a class="button" href="https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-android-arm64.apk"><svg aria-hidden="true"><use href="#phone"/></svg><span class="sr-only">下载</span>Android ARM64 <small>APK</small><svg aria-hidden="true"><use href="#download-icon"/></svg></a>
+            <p class="hint">Android 7.0 及以上，约 89 MiB。直接安装 APK，无需另下资源包。</p>
+            <p class="hint">横屏触控，首次启动时自动解包。已在模拟器验证，尚未进行真机测试。</p>
+          </div>
         </div>
-        <p class="hint">免安装版请完整解压，再打开 <code>AfterHours.exe</code>。<br>本版未签名，Windows 可能显示未知发布者。<a href="https://github.com/nilesthump/galgame/releases/download/v2026.12.0/SHA256SUMS.txt">查看 SHA-256 校验值</a></p>
+        <p class="hint"><a href="https://github.com/nilesthump/galgame/releases/download/v2026.12.0/SHA256SUMS.txt">查看 SHA-256 校验值</a></p>
         <div class="expansion">
           <a href="https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-orbit.zip"><svg aria-hidden="true"><use href="#download-icon"/></svg>下载扩展卡带《星轨弹射》 ZIP</a>
           <p>在「游戏机」中点「＋ 导入卡带」，选中下载的 ZIP 即可安装。<br>扩展脚本与游戏共享权限，请只运行可信来源的卡带。</p>
