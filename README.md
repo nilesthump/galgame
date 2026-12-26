@@ -1,6 +1,6 @@
 # 零点续币 · After Hours
 
-[游戏主页](https://nilesthump.github.io/galgame/) · [76 秒实机预告](https://nilesthump.github.io/galgame/trailer.mp4) · [Android ARM64 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.2/AfterHours-v2026.12.2-android-arm64.apk) · [Windows 安装包](https://github.com/nilesthump/galgame/releases/download/v2026.12.2/AfterHours-v2026.12.2-Setup-x64.exe) · [v2026.12.2 全部下载与校验值](https://github.com/nilesthump/galgame/releases/tag/v2026.12.2)
+[游戏主页](https://nilesthump.github.io/galgame/) · [76 秒实机预告](https://nilesthump.github.io/galgame/trailer.mp4) · [Android ARM64 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.3/AfterHours-v2026.12.3-android-arm64.apk) · [Windows 安装包](https://github.com/nilesthump/galgame/releases/download/v2026.12.3/AfterHours-v2026.12.3-Setup-x64.exe) · [v2026.12.3 全部下载与校验值](https://github.com/nilesthump/galgame/releases/tag/v2026.12.3)
 
 [总体架构](docs/architecture.md) · [构件设计](docs/components.md) · [卡带接口](docs/arcade.md) · [发布与维护](docs/github.md) · [Android 构建与验收](docs/next-mobile.md)
 
@@ -18,9 +18,9 @@
 
 ### Windows x64
 
-安装版运行 `AfterHours-v2026.12.2-Setup-x64.exe`，然后从开始菜单打开「零点续币」。默认安装到 `%LOCALAPPDATA%\Programs\AfterHours`，卸载保留额外安装的卡带和存档。新装或覆盖更新成功后，安装程序会自动删除本次运行的 Setup 文件。取消、安装失败或文件不可删除时会保留。免安装版和卡带 ZIP 不受影响。本版未签名，Windows 可能提示未知发布者，可按[发行说明](docs/releases/v2026.12.2.md)核对校验值。
+安装版运行 `AfterHours-v2026.12.3-Setup-x64.exe`，然后从开始菜单打开「零点续币」。默认安装到 `%LOCALAPPDATA%\Programs\AfterHours`，卸载保留额外安装的卡带和存档。新装或覆盖更新成功后，安装程序会自动删除本次运行的 Setup 文件。取消、安装失败或文件不可删除时会保留。免安装版和卡带 ZIP 不受影响。本版未签名，Windows 可能提示未知发布者，可按[发行说明](docs/releases/v2026.12.3.md)核对校验值。
 
-免安装版完整解压 `AfterHours-v2026.12.2-win-x64.zip` 后运行 `AfterHours.exe`。程序会从同目录读取 `assets/`、`content/`、`expansions/`，保留同包的 PCK 和运行库文件夹。无需安装编辑器、联网、账号或数据库。
+免安装版完整解压 `AfterHours-v2026.12.3-win-x64.zip` 后运行 `AfterHours.exe`。程序会从同目录读取 `assets/`、`content/`、`expansions/`，保留同包的 PCK 和运行库文件夹。无需安装编辑器、联网、账号或数据库。
 
 - 单击、空格或回车（含小键盘回车）推进，左箭头或滚轮上翻回退，按住 Ctrl 快进到下一个选择。H 隐藏界面，单击恢复。
 - F5 / F9 打开存档 / 读档。对话中按右键或 Esc 打开设置，菜单中返回，确认框中取消。右键在按钮上也有效，工牌输入框保留编辑菜单。F11 可在剧情和内置小游戏中切换全屏。
@@ -29,7 +29,7 @@
 
 ### Android ARM64
 
-在 Android 7.0 及以上的 ARM64 设备上[下载安装 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.2/AfterHours-v2026.12.2-android-arm64.apk)（约 91 MiB）即可离线游玩，运行库、剧情、图片、视频、配乐和基础卡带都在包内。首次启动会解包到应用私有目录。新装和更新均只需安装游戏 APK。若浏览器或系统安装器提供「安装后删除安装包」，可按需开启。游戏不会扫描下载目录、申请共享存储权限或删除 APK。游戏横屏全屏运行，轻触推进，点「上一句」回退，对话中用系统返回打开设置。手机构建、模拟器测试和真机验收范围见 [Android 指南](docs/next-mobile.md)。
+在 Android 7.0 及以上的 ARM64 设备上[下载安装 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.3/AfterHours-v2026.12.3-android-arm64.apk)（约 91 MiB）即可离线游玩，运行库、剧情、图片、视频、配乐和基础卡带都在包内。首次启动会解包到应用私有目录。新装和更新均只需安装游戏 APK。若浏览器或系统安装器提供「安装后删除安装包」，可按需开启。游戏不会扫描下载目录、申请共享存储权限或删除 APK。游戏横屏全屏运行，轻触推进，点「上一句」回退，对话中用系统返回打开设置。手机构建、模拟器测试和真机验收范围见 [Android 指南](docs/next-mobile.md)。
 
 ## 游戏机 · 自由闯关
 
@@ -79,7 +79,7 @@
 
 ## 安装外部小游戏
 
-**Windows 和 Android** 都可以在「游戏机」点与游戏卡片等大的「＋ 导入卡带」，通过系统文件选择器打开 `AfterHours-v2026.12.2-orbit.zip`。无需手动解压或重启。点《星轨弹射》并确认来源。自由游玩时每次从列表启动都会重新生成星图，同色星晶可一发击碎。已装旧卡的玩家需先移除旧卡再导入新版 ZIP。
+**Windows 和 Android** 都可以在「游戏机」点与游戏卡片等大的「＋ 导入卡带」，通过系统文件选择器打开 `AfterHours-v2026.12.3-orbit.zip`。无需手动解压或重启。点《星轨弹射》并确认来源。自由游玩时每次从列表启动都会重新生成星图，同色星晶可一发击碎。已安装 v2026.12.2 随附卡带的玩家可继续使用，无需重复导入。
 
 **Windows** 会把通过校验的卡带安装到 `AfterHours.exe` 旁的 `expansions/<id>/`。也可以直接把 ZIP 或已解压的卡带文件夹放进 `expansions/`，再进入「游戏机」或点「重新扫描」。自动导入会保留原 ZIP。损坏的 ZIP 或卡带目录会单独显示为不可用卡片，点击提示「该游戏暂不可用」。修好或移走对应文件后重新扫描即可。
 

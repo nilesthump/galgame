@@ -1,6 +1,6 @@
 # 《零点续币》总体架构
 
-**v2026.12.2 · Windows x64 与 Android ARM64**　[构件设计](components.md) · [卡带接口](arcade.md) · [构建与协作](github.md) · [返回首页](../README.md)
+**v2026.12.3 · Windows x64 与 Android ARM64**　[构件设计](components.md) · [卡带接口](arcade.md) · [构建与协作](github.md) · [返回首页](../README.md)
 
 游戏在一个 Godot 4.8 .NET 进程内运行。C# 宿主负责界面、剧情、内置玩法和存档。剧情和素材随游戏安装在本地，进度写入各平台的用户数据目录。正常游玩无需连接 GitHub、登录账号或启动数据库。
 

@@ -74,11 +74,11 @@ python3 tools/android/smoke.py
 ```bash
 read -rsp 'Keystore password: ' AFTERHOURS_STORE_PASS
 export AFTERHOURS_STORE_PASS
-python3 tools/android/build.py --key "$HOME/keys/afterhours.p12" --alias afterhours --code 6
+python3 tools/android/build.py --key "$HOME/keys/afterhours.p12" --alias afterhours --code 7
 unset AFTERHOURS_STORE_PASS
 ```
 
-v2026.12.2 本次重建使用 `versionCode` 6。后续分发时使用高于上一包的构建号，展示版本 `versionName` 取自 [VERSION](../VERSION)，同版本重构保持该文件不变。脚本检查 APK 内的 Godot、Mono、主程序集和资源摘要，执行 16 KiB 对齐、签名与复验，输出 `dist/AfterHours-<版本>-android-arm64.apk` 和 SHA-256。发布时按[构建标签约定](github.md#检查更新)标注与 `--code` 相同的构建号。用相同签名的前一包建立存档并安装卡带，再执行以下命令验证覆盖更新。
+v2026.12.3 使用 `versionCode` 7。后续分发时使用高于上一包的构建号，展示版本 `versionName` 取自 [VERSION](../VERSION)，同版本重构保持该文件不变。脚本检查 APK 内的 Godot、Mono、主程序集和资源摘要，执行 16 KiB 对齐、签名与复验，输出 `dist/AfterHours-<版本>-android-arm64.apk` 和 SHA-256。发布时按[构建标签约定](github.md#检查更新)标注与 `--code` 相同的构建号。用相同签名的前一包建立存档并安装卡带，再执行以下命令验证覆盖更新。
 
 ```bash
 adb install -r "dist/AfterHours-$(cat VERSION)-android-arm64.apk"
