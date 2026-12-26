@@ -11,7 +11,12 @@ try
     CheckText(ui);
     var carts = Catalog.Scan(root, error => throw new InvalidDataException(error));
     CheckArcade(carts);
+    CheckPlugins();
     var book = Book.Open(root, ui, carts.Select(c => c.Id));
+    Require(Book.Open(root,ui).Nodes.Count == book.Nodes.Count, "runtime without installed games");
+    bool rejected = false;
+    try { Book.Open(root,ui,Array.Empty<string>()); } catch (InvalidDataException) { rejected = true; }
+    Require(rejected, "build must reject missing story cartridges");
     CheckStory(book);
     CheckSaves(book);
     Console.WriteLine("PASS: external text + cartridges, arcade win/loss, routes, saves, rollback");
@@ -102,6 +107,86 @@ void CheckArcade(List<Cartridge> carts)
             scanned[1].External && scanned[1].Id == "side", "extension rescan or duplicate");
     Install("expansions/side", "side", "reloaded");
     Require(Catalog.Scan(temp,warnings.Add)[1].Title == "reloaded", "extension text reload");
+}
+
+void CheckPlugins()
+{
+    var host = Path.Combine(temp, "plugin-host");
+    var builtins = Directory.CreateDirectory(Path.Combine(host, "content", "arcade")).FullName;
+    foreach (var file in new[] { "cabinet.json", "cable/manifest.json", "dash/manifest.json" })
+    {
+        var target = Path.Combine(builtins, file);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.Copy(Path.Combine(root, "content", "arcade", file), target);
+    }
+
+    // No dependency on the sample plug-in. Every rescan must leave both built-ins available.
+    List<Cartridge> Scan(int expectedWarnings = 0)
+    {
+        var warnings = new List<string>();
+        var list = Catalog.Scan(host, warnings.Add);
+        Require(warnings.Count == expectedWarnings, "plug-in warnings: " + string.Join("; ", warnings));
+        Require(list.Where(c => !c.External).Select(c => c.Id).SequenceEqual(new[] { "cable", "dash" }),
+            "built-ins changed during plug-in rescan");
+        return list.Where(c => c.External).ToList();
+    }
+    Require(Scan().Count == 0, "host without plug-ins");
+    var folder = Directory.CreateDirectory(Path.Combine(host, "expansions", "sample")).FullName;
+    string manifest = Path.Combine(folder, "manifest.json");
+    string script = Path.Combine(folder, "play.gd");
+    void Write(string entry = "play.gd", string id = "probe")
+    {
+        File.WriteAllText(manifest, JsonSerializer.Serialize(new {
+            format = 1, id, kind = "gdscript", entry, title = "mini", description = "demo",
+            instructions = new[] { "play" }, strings = new { hint = "hello" }
+        }));
+    }
+    Write();
+    Require(Scan(1).Count == 0, "missing script");
+    File.WriteAllText(script, "extends Control");
+    var cart = Scan().Single();
+    Require(cart.Id == "probe" && cart.Kind == "gdscript" && cart.Folder == folder &&
+            cart.ReadScript() == "extends Control", "script discovery");
+    using var info = JsonDocument.Parse(cart.PluginInfoJson());
+    var data = info.RootElement;
+    Require(data.GetProperty("entry").GetString() == "play.gd" &&
+            data.GetProperty("strings").GetProperty("hint").GetString() == "hello" &&
+            data.GetProperty("folder").GetString() == folder.Replace(Path.DirectorySeparatorChar, '/') &&
+            !data.TryGetProperty("labels", out _), "plug-in contract");
+    File.WriteAllText(script, "not source code");
+    Require(Scan().Single().ReadScript() == "not source code", "scan must not parse or run scripts");
+    File.Delete(script);
+    bool rejected = false;
+    try { cart.ReadScript(); } catch (FileNotFoundException) { rejected = true; }
+    Require(rejected && Scan(1).Count == 0, "missing entry after scan");
+    File.WriteAllBytes(script, []);
+    Require(Scan(1).Count == 0, "empty script");
+    File.WriteAllBytes(script, new byte[1024 * 1024 + 1]);
+    Require(Scan(1).Count == 0, "oversize script");
+    File.WriteAllText(script, "extends Control");
+    File.Copy(script, Path.Combine(host, "expansions", "outside.gd"));
+    foreach (var bad in new[] { "", "../outside.gd", @"..\outside.gd", script, "play.gd\n", "play.cs" })
+    {
+        Write(bad);
+        Require(Scan(1).Count == 0, "entry path accepted: " + bad);
+    }
+    if (!OperatingSystem.IsWindows()) // Windows symlink creation can require elevated privileges.
+    {
+        File.CreateSymbolicLink(Path.Combine(folder, "alias.gd"), script);
+        Write("alias.gd");
+        Require(Scan(1).Count == 0, "linked script");
+    }
+    Write(id: "dash");
+    Require(Scan(1).Count == 0, "plug-in shadowed a built-in");
+    Write();
+    var misplaced = Directory.CreateDirectory(Path.Combine(builtins, "misplaced")).FullName;
+    File.Copy(manifest, Path.Combine(misplaced, "manifest.json"));
+    File.Copy(script, Path.Combine(misplaced, "play.gd"));
+    var moved = Path.Combine(host, "expansions", "renamed");
+    Directory.Move(folder, moved);
+    Require(Scan(1).Single().Folder == moved, "folder rename or misplaced plug-in");
+    Directory.Delete(moved, true);
+    Require(Scan(1).Count == 0, "plug-in removal");
 }
 
 // Each queue entry is a real playthrough position. Only unlock collected

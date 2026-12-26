@@ -30,7 +30,7 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
     public static T Read<T>(string path) where T : class =>
         JsonSerializer.Deserialize<T>(File.ReadAllText(path), Format) ?? throw new InvalidDataException(path);
 
-    public static Book Open(string root, IReadOnlyDictionary<string, string> ui, IEnumerable<string> catalog)
+    public static Book Open(string root, IReadOnlyDictionary<string, string> ui, IEnumerable<string> catalog = null)
     {
         Book book = Read<Book>(Path.Combine(root, "content", "story.json"));
         if (book.Nodes == null || !book.Nodes.ContainsKey(book.Start)) throw new InvalidDataException(nameof(Start));
@@ -53,7 +53,11 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
             if (node.Ending != null)
                 Check(!string.IsNullOrWhiteSpace(node.Ending.Title) && !string.IsNullOrWhiteSpace(node.Ending.Id)
                     && ends.Add(node.Ending.Id), "ending");
-            if (node.Arcade != null) Check(catalog.Contains(node.Arcade.Id), "arcade");
+            // Validate all dependencies at build time. Players may uninstall a
+            // cartridge between sessions, so resolve it at the challenge in-game.
+            if (node.Arcade != null)
+                Check(!string.IsNullOrWhiteSpace(node.Arcade.Id) &&
+                    (catalog == null || catalog.Contains(node.Arcade.Id)), "arcade");
             foreach (var p in node.Paths()) Check(!string.IsNullOrEmpty(p.To) && book.Nodes.ContainsKey(p.To), "to");
         }
         foreach (var p in book.Nodes.Values.SelectMany(n => n.Paths()))

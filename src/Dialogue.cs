@@ -111,8 +111,8 @@ public partial class Main
         {
             Save(0);
             var cart=Scan().FirstOrDefault(c=>c.Id==ep.Arcade.Id);
-            Text(cart?.Title ?? T("badSlot"),100,242,1400,92,52,Ivory,true);
-            Text(cart?.Description ?? "",100,348,1400,68,27,Dim,true);
+            Text(cart?.Title ?? T("missingGame"),100,242,1400,92,52,Ivory,true);
+            Text(cart?.Description ?? F("missingHint",ep.Arcade.Id),100,348,1400,68,27,Dim,true);
             Btn(T("run"),495,480,610,76,cart!=null ? ()=>StartCabinet(cart,true) : null,true);
             Btn(T("skip"),495,582,610,66,()=>Settle(false),size:21);
         }
@@ -154,15 +154,33 @@ public partial class Main
 
     private void StartCabinet(Cartridge c,bool fromStory)
     {
+        if (c.Kind == "gdscript")
+        {
+            Confirm(F("pluginTrust",c.Title,c.Id), () => OpenPlugin(c,fromStory),
+                () => BackToChallenge(fromStory));
+            return;
+        }
         _surface.Hide();
         _cabinet=new Cabinet();
         AddChild(_cabinet);
         _cabinet.Start(c, score=>{
             CloseCabinet();
-            if(score>_profile.Best.GetValueOrDefault(c.Id)) { _profile.Best[c.Id]=score; Persist(); }
-            if(fromStory) Settle(score>=60);
-            else { ArcadeMenu(_bank); if(score>0) Message(F("score",score)); }
+            ArcadeResult(c,fromStory,score);
         });
+    }
+
+    private void ArcadeResult(Cartridge c, bool fromStory, int score)
+    {
+        if(score>_profile.Best.GetValueOrDefault(c.Id)) { _profile.Best[c.Id]=score; Persist(); }
+        if(fromStory) Settle(score>=60);
+        else { ArcadeMenu(_bank); if(score>0) Message(F("score",score)); }
+    }
+
+    private void BackToChallenge(bool fromStory)
+    {
+        if (!fromStory) { ArcadeMenu(_bank); return; }
+        ShowLine(true);
+        Advance();
     }
 
     private void CloseCabinet()

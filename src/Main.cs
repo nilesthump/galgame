@@ -27,7 +27,7 @@ public partial class Main : Control
     private string _root;
     private string T(string key) => _words.GetValueOrDefault(key, key);
     private string F(string key, params object[] args) => string.Format(T(key), args);
-    private enum Page { Home, Game, Prompt, Ending, Log, Arcade, Saves, Settings, Gallery, Screenshot, Confirm, Fatal }
+    private enum Page { Home, Game, Prompt, Ending, Log, Arcade, Plugin, Saves, Settings, Gallery, Screenshot, Confirm, Fatal }
     private Page _page;
     private Action _escape;
     private List<Episode> Endings => _book.Nodes.Values.Where(x => x.Ending != null).ToList();
@@ -37,7 +37,9 @@ public partial class Main : Control
         MouseFilter = MouseFilterEnum.Ignore;
         _root = OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://") :
             Path.GetDirectoryName(OS.GetExecutablePath());
-        _smoke = OS.GetCmdlineUserArgs().Contains("--smoke");
+        var args = OS.GetCmdlineUserArgs();
+        bool pluginCheck = args.FirstOrDefault() == "--plugin-check" && DisplayServer.GetName() == "headless";
+        _smoke = pluginCheck || args.Contains("--smoke");
         _saves = new Saves(_smoke ? Directory.CreateTempSubdirectory("ah-check-").FullName :
             ProjectSettings.GlobalizePath("user://saves"));
         _profile = _smoke ? new() : _saves.Read<Profile>("profile") ?? new();
@@ -53,7 +55,7 @@ public partial class Main : Control
         {
             _words = Book.Read<Dictionary<string,string>>(Path.Combine(_root,"content","ui.json"));
             GetWindow().Title = T("title");
-            _book = Book.Open(_root, _words, Scan().Select(c => c.Id));
+            _book = Book.Open(_root, _words);
             var song = AudioStreamOggVorbis.LoadFromFile(Path.Combine(_root,"assets","loop.ogg"));
             song.Loop = true;
             _music.Stream = song;
@@ -61,7 +63,8 @@ public partial class Main : Control
             if (!_smoke) _music.Play();
             if (_profile.Fullscreen) SetScreen();
             Home();
-            if (_smoke) Smoke();
+            if (pluginCheck) CheckPlugin(args[1], args[2]);
+            else if (_smoke) Smoke();
         }
         catch (Exception ex)
         {
@@ -90,7 +93,8 @@ public partial class Main : Control
         Gallery();
         History();
         ArcadeMenu();
-        foreach (var c in Scan()) { StartCabinet(c, false); CloseCabinet(); }
+        // A normal smoke test must never run installed scripts.
+        foreach (var c in Scan().Where(c => c.Kind != "gdscript")) { StartCabinet(c, false); CloseCabinet(); }
         Home();
         GD.Print("AFTERHOURS_OK");
         GetTree().Quit();
@@ -240,6 +244,7 @@ public partial class Main : Control
 
     public override void _Notification(int what)
     {
+        if (what==NotificationApplicationFocusOut && _plugin!=null && !_pauseMask.Visible) TogglePluginPause();
         if (what==NotificationWMCloseRequest && _run != null) Save(0);
     }
 }

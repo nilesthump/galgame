@@ -1,0 +1,110 @@
+using AfterHours.Core;
+using Godot;
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace AfterHours;
+
+public partial class Main
+{
+    private record Step(string Key, int Frames);
+    private record Replay(string Id, int Score, Step[] Steps);
+
+    // Opt-in headless integration test. The game, input sequence and expected result
+    // all live outside the host. Use a fresh, disposable installation with isolated saves.
+    private async void CheckPlugin(string source, string sequence)
+    {
+        string installed = null;
+        try
+        {
+            var replay = Book.Read<Replay>(sequence);
+            void Check(bool ok, string stage)
+            {
+                if (!ok) throw new InvalidDataException(stage);
+                GD.Print($"[plugin-check] {stage}");
+            }
+            async Task Wait(int count)
+            {
+                for (int i = 0; i < count; i++) await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            }
+            async Task Press(Key k, int frames = 3)
+            {
+                GetViewport().PushInput(new InputEventKey { Keycode=k, Pressed=true });
+                await Wait(1);
+                GetViewport().PushInput(new InputEventKey { Keycode=k, Pressed=false });
+                await Wait(frames);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
+            void Click(string key)
+            {
+                _surface.GetChildren().OfType<Button>().Single(b => b.Text == T(key))
+                    .EmitSignal(BaseButton.SignalName.Pressed);
+            }
+            ArcadeMenu();
+            await Wait(2);
+            var before = Scan();
+            Check(before.All(c => c.Id != replay.Id) && before.Count(c => !c.External) >= 2,
+                $"Before installation: {string.Join(", ",before.Select(c => c.Id))}");
+            installed = Directory.CreateDirectory(Path.Combine(_root, "expansions", Guid.NewGuid().ToString("N"))).FullName;
+            foreach (var file in Directory.EnumerateFiles(source))
+                File.Copy(file, Path.Combine(installed,Path.GetFileName(file)));
+            Click("reload");
+            await Wait(2);
+            var cart = Scan().Single(c => c.Id == replay.Id && c.Kind == "gdscript");
+            Check(_surface.GetChildren().OfType<Label>().Any(l => l.Text == cart.Title) && _plugin == null,
+                $"Rescan discovered {cart.Id}, no script started");
+            void Launch() => _surface.GetNode<Button>("Play_" + cart.Id).EmitSignal(BaseButton.SignalName.Pressed);
+            Launch();
+            Check(_page == Page.Confirm && _plugin == null, "Awaiting confirmation");
+            Click("cancel");
+            Check(_page == Page.Arcade && _plugin == null, "Cancellation without execution");
+            Launch();
+            Click("confirm");
+            await Wait(3);
+            Check(_plugin != null && _plugin.IsInsideTree(), "Live plugin mounted");
+            await Press(Key.Escape);
+            Check(!_plugin.CanProcess(), "Pause");
+            await Press(Key.Escape);
+            Check(_plugin.CanProcess(), "Resume");
+            var previous = _plugin;
+            await Press(Key.R);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            Check(_plugin != null && !IsInstanceValid(previous), "Restart");
+            foreach (var step in replay.Steps)
+            {
+                GD.Print($"[plugin-check] Key {step.Key}, wait {step.Frames} physics frames");
+                await Press(Enum.Parse<Key>(step.Key), step.Frames);
+            }
+
+            var saved = _saves.Read<Profile>("profile");
+            Check(_plugin == null && _page == Page.Arcade && saved != null &&
+                saved.Best.TryGetValue(cart.Id, out var score) && score == replay.Score,
+                $"Returned to arcade and persisted {cart.Id} score {replay.Score}");
+            Launch();
+            Click("confirm");
+            await Wait(3);
+            Check(_plugin != null, "Second launch");
+            await Press(Key.Q);
+            Check(_page == Page.Arcade && _plugin == null && _profile.Best[cart.Id] == replay.Score,
+                "Quit without overwriting best score");
+            Directory.Delete(installed, true);
+            installed = null;
+            Click("reload");
+            Check(Scan().Select(c => c.Id).SequenceEqual(before.Select(c => c.Id)),
+                "Removal restored original catalog");
+            GD.Print("AFTERHOURS_PLUGIN_OK");
+            GetTree().Quit();
+        }
+        catch (Exception ex)
+        {
+            GD.PushError(ex.ToString());
+            GetTree().Quit(1);
+        }
+        finally
+        {
+            if (installed != null) Directory.Delete(installed, true);
+        }
+    }
+}

@@ -56,11 +56,11 @@ public partial class Main
             var accent=c.External?Gold:Mint;
             Box(x,y,694,246,Glass,Edge,16);
             Box(x+26,y+22,9,24,accent);
-            Text(T(c.External?"extra":"builtin"),x+48,y+15,215,34,18,accent);
+            Text(c.Kind=="gdscript" ? T("plugin") : T(c.External?"extra":"builtin"),x+48,y+15,215,34,18,accent);
             Text(F("best",_profile.Best.GetValueOrDefault(c.Id)),x+415,y+14,238,38,19,Dim,true);
             Text(c.Title,x+29,y+58,634,52,31,Ivory,bold:true);
             Text(c.Description,x+29,y+110,634,48,19,Dim,wrap:true);
-            Btn(T("run"),x+29,y+170,632,55,()=>StartCabinet(c,false),size:22);
+            Btn(T("run"),x+29,y+170,632,55,()=>StartCabinet(c,false),size:22).Name = "Play_" + c.Id;
         }
         Text(errors==0?T("library"):F("warn",errors),90,775,810,55,20,errors==0?Dim:Gold,wrap:true);
         Pager(_bank,count,ArcadeMenu);

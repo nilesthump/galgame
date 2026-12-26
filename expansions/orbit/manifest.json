@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "id": "orbit",
+  "kind": "gdscript",
+  "entry": "main.gd",
+  "title": "星轨弹射",
+  "description": "发射光球，借助三面反射镜击碎夜空中的十一枚星晶。",
+  "instructions": [
+    "左右键调整角度，空格发射。",
+    "也可在星图上拖动，松开发射。",
+    "光球碰到左右壁和顶壁会反弹。",
+    "五发内击碎全部星晶，越省越好。"
+  ],
+  "strings": {
+    "heading": "棱镜星海",
+    "hits": "已击碎",
+    "fraction": "%d / %d",
+    "ammo": "剩余光球",
+    "angle": "发射角",
+    "degree": "%d°",
+    "guide": "操作提示",
+    "ready": "瞄准星晶",
+    "flying": "光球飞行中",
+    "won": "星图已点亮",
+    "lost": "光球已用尽",
+    "points": "%d 分",
+    "return": "回车或点击星图结算",
+    "retry": "按 R 可以重试"
+  }
+}

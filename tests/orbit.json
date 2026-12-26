@@ -1,0 +1,12 @@
+{
+  "id": "orbit",
+  "score": 100,
+  "steps": [
+    { "key": "Space", "frames": 100 },
+    { "key": "Left",  "frames": 2 },
+    { "key": "Space", "frames": 100 },
+    { "key": "Right", "frames": 2 },
+    { "key": "Space", "frames": 100 },
+    { "key": "Enter", "frames": 3 }
+  ]
+}

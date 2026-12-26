@@ -16,7 +16,7 @@ dotnet build AfterHours.csproj
 dotnet run --project tests/Checks.csproj -- .
 ```
 
-每个 PR、推送到 `main` 的提交和手动触发的工作流都会运行 [verify-windows](../.github/workflows/ci.yml)。Windows 作业还会导出游戏、复制外部数据，用 30 秒超时启动发行包并检查日志中的 `AFTERHOURS_OK`。通过后可在 Actions 对应运行的 Artifacts 下载 `AfterHours-win-x64.zip`。
+每个 PR、推送到 `main` 的提交和手动触发的工作流都会运行 [verify-windows](../.github/workflows/ci.yml)。Windows 作业还会导出游戏、复制外部数据，用 30 秒超时启动发行包并检查日志中的 `AFTERHOURS_OK`。再对同一份 Windows 程序运行插件集成测试，验证运行中安装、启动、正常按键通关、分数写入及卸载，并检查本体文件未变化。通过后可在 Actions 对应运行的 Artifacts 分别下载 `AfterHours-win-x64.zip` 和 `AfterHours-orbit.zip`。
 
 提交问题时可选用问题反馈或改进建议表单。PR 请说明验证步骤，以及是否影响旧存档和扩展卡带。
 

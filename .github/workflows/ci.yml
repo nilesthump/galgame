@@ -25,12 +25,20 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Build, check content, export and run the Windows game
+      - name: Export the host, then install and play the separate plugin
         shell: pwsh
         run: ./tools/export.ps1 -InstallGodot
 
-      - uses: actions/upload-artifact@v7
+      - name: Upload the standalone Windows host
+        uses: actions/upload-artifact@v7
         with:
           path: dist/AfterHours-win-x64.zip
+          if-no-files-found: error
+          archive: false
+
+      - name: Upload the Orbit plugin
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/AfterHours-orbit.zip
           if-no-files-found: error
           archive: false
