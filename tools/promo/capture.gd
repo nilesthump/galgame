@@ -158,7 +158,7 @@ func run():
     tap("movies")
     for clip in ["deepseek_1","grok_1","claude_1","gemini_1"]:
         tap("movie."+clip)
-        await ticks(46)
+        await ticks(82)
         await shoot(66,clip)
         key(KEY_ESCAPE)
         await ticks(3)
