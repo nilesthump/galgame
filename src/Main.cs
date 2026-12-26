@@ -28,7 +28,7 @@ public partial class Main : Control
     private string T(string key) => IsMobileLayout && _words.TryGetValue("mobile." + key, out var text)
         ? text : _words.GetValueOrDefault(key, key);
     private string F(string key, params object[] args) => string.Format(T(key), args);
-    private enum Page { Home, Stages, Game, Signature, Prompt, Ending, Log, Arcade, Plugin, Saves, Settings, Gallery, Movie, Screenshot, Confirm, Fatal }
+    private enum Page { Home, Stages, Game, Signature, Prompt, Ending, Log, Arcade, Plugin, Saves, Settings, Languages, Gallery, Movie, Screenshot, Confirm, Fatal }
     private Page _page;
     private Action _escape;
     private List<Episode> Endings => _book.Nodes.Values.Where(x => x.Ending != null).ToList();
@@ -58,16 +58,12 @@ public partial class Main : Control
         _profile.StageBest ??= new();
         _profile.Speed = Math.Clamp(_profile.Speed, 0, 3);
         _profile.Music = Math.Clamp(_profile.Music, 0, 10);
-        Theme = new Theme {DefaultFont = new SystemFont {
-            FontNames = ["Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "SimHei"] }};
+        Theme = new Theme();
         try
         {
             if (OS.HasFeature("android")) InitializeMobileContent();
             else if (IsMobileLayout) _mobileExpansions = ProjectSettings.GlobalizePath("user://expansions");
-            _words = Book.Read<Dictionary<string,string>>(Path.Combine(_root,"content","ui.json"));
-            if (OS.HasFeature("android")) ConfigureFontFallback(Theme.DefaultFont, T("title"));
-            GetWindow().Title = T("title");
-            _book = Book.Open(_root, _words);
+            InitializeLanguages();
             LoadMusic();
             if (!IsMobileLayout && _profile.Fullscreen) SetScreen();
             Home();
@@ -89,7 +85,7 @@ public partial class Main : Control
 
     private List<Cartridge> Scan(Action<string> warning = null, Action<string> unavailable = null, bool importZips = false)
     {
-        var carts = Catalog.Scan(_root, warning ?? (e => GD.PushWarning(e)), _mobileExpansions, unavailable, importZips);
+        var carts = Catalog.Scan(_root, warning ?? (e => GD.PushWarning(e)), _mobileExpansions, unavailable, importZips, _language);
         carts.RemoveAll(cart => {
             if (!_failedPlugins.Contains(cart.Folder)) return false;
             unavailable?.Invoke(cart.Folder);
@@ -120,6 +116,7 @@ public partial class Main : Control
             if (_page!=Page.Settings || _auto) throw new InvalidDataException("Disabled button shortcut");
         }
         SmokeSignature();
+        SmokeLanguages();
         // Signing the badge leads to the first greeting. H must hide only the HUD.
         var greeting=Texture("standing/"+_run.Current.StageAt(_run.At.Line).Standing);
         bool OnStage() => _surface.GetChildren().OfType<TextureRect>().Any(r=>r.Texture==greeting);
@@ -244,14 +241,39 @@ public partial class Main : Control
             HorizontalAlignment=center?HorizontalAlignment.Center:HorizontalAlignment.Left,
             AutowrapMode=wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off,
             ClipText=true };
+        size = wrap ? size : FitWidth(value, w-4, size);
         l.AddThemeFontSizeOverride("font_size",size);
         l.AddThemeColorOverride("font_color",color);
         l.AddThemeConstantOverride("line_spacing",7);
         if (bold) { l.AddThemeConstantOverride("outline_size",2); l.AddThemeColorOverride("font_outline_color",color); }
-        return Put(l,x,y,w,h);
+        Put(l,x,y,w,h);
+        // Use the actual shaped lines, including fallback glyphs and the player's full name.
+        if (wrap)
+        {
+            while (size > 15)
+            {
+                int count = l.GetLineCount();
+                if (count * l.GetLineHeight() + (count-1)*7 <= h) break;
+                l.AddThemeFontSizeOverride("font_size", --size);
+            }
+            l.Size = new(w,h);
+        }
+        return l;
+    }
+
+    private int FitWidth(string value, int width, int size)
+    {
+        if (string.IsNullOrEmpty(value) || Theme.DefaultFont == null) return size;
+        float actual = Theme.DefaultFont.GetStringSize(value, fontSize:size).X;
+        return actual <= width ? size : Math.Max(14, (int)(size * width / actual));
     }
 
     private Button Btn(string title,int x,int y,int w,int h,Action callback,bool main=false,int size=23)
+    {
+        return Put(MakeButton(title,callback,main,FitWidth(title,w-18,size)),x,y,w,h);
+    }
+
+    private Button MakeButton(string title, Action callback, bool main, int size)
     {
         var b = new Button {Text=title,FocusMode=FocusModeEnum.None,Disabled=callback==null,
             MouseDefaultCursorShape=callback==null?CursorShape.Arrow:CursorShape.PointingHand, ClipText=true};
@@ -267,7 +289,7 @@ public partial class Main : Control
         // Even disabled buttons stop mouse events before _UnhandledInput.
         b.GuiInput += HandleButtonRightClick;
         if (callback!=null) b.Pressed += callback;
-        return Put(b,x,y,w,h);
+        return b;
     }
 
     private void Message(string text)

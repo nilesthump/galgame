@@ -1,0 +1,219 @@
+{
+  "six_shelf": {
+    "chapter": "Scratches on a Badge",
+    "lines": [
+      "My badge fell onto the receipt box. I picked it up, turned it over and felt a few fine scratches.",
+      "Almost a pattern. What about the other badges?",
+      "Big Fish scooped a handful of screws out from under my arm and blocked my way.",
+      "Proof of identity first. You're so skinny in your badge photo I can't tell if that's you.",
+      "Is this revenge for what I said on the way in?",
+      "If you can't remember where all this came from, who can say?"
+    ],
+    "choices": [
+      "An old exam paper with a flying dragon on it",
+      "A shoe pattern scented with chestnuts"
+    ]
+  },
+  "six_spring": {
+    "chapter": "Room for Grown-Ups",
+    "lines": [
+      "I drew a thin sheet from under the receipts. On the back, a dragon in blue ink flew a very crooked course.",
+      "An exam paper, of all things. My senpai, always so eager to play teacher, had taken quite a tumble on this one."
+    ]
+  },
+  "six_winter": {
+    "chapter": "A Relic of the Fog",
+    "lines": [
+      "A paper pattern for a shoe last, footprints of every size around the edges. The biggest sheltered the smallest right in the middle.",
+      "It still smelled faintly of chestnuts. Holding it, I was back in that all-enveloping fog."
+    ]
+  },
+  "six_first": {
+    "chapter": "Claim Form Number Three",
+    "lines": [
+      "Do I have to give my employee number too?",
+      "Spare us. Employee numbers were my worst subject. Please don't bring that rule back.",
+      "She put the two keepsakes away. At the bottom of the box lay an envelope taped shut twice.",
+      "I could already make out the shape of something inside."
+    ],
+    "choices": [
+      "Sheet music marked with a whale's tail",
+      "A movie poster covered in names"
+    ]
+  },
+  "six_summer": {
+    "chapter": "The Sound in the Pipes",
+    "lines": [
+      "A thin sheet with a whale's tail drawn on it was stuck to the bottom. Against the light, I saw bars of uneven length on the back.",
+      "I remembered someone running around with a crooked ruler, measuring the sounds of all of Tideport."
+    ]
+  },
+  "six_cinema": {
+    "chapter": "An Old Poster",
+    "lines": [
+      "A hand-drawn poster, names crowded along the bottom. Someone had drawn a red line through one. Someone else had made it thicker.",
+      "I knew that sprawling signature. Its owner had decreed that anyone who saw it owed her a movie ticket."
+    ]
+  },
+  "six_last": {
+    "chapter": "Two Players",
+    "lines": [
+      "One more to go. Two shoes under the counter stopped swinging. A pair of blue eyes fixed on me.",
+      "Don't tell me it's the receipt for that meal I still owe you.",
+      "Worth a lot more than that. Ever seen a treasure that could save a pile of tokens with one kick?",
+      "A little player with chipped paint rolled over and tapped my thumbnail."
+    ]
+  },
+  "six_again": {
+    "chapter": "Badges, Please",
+    "lines": [
+      "I put everything back one by one. She took the last item from me.",
+      "Identity confirmed. No inspection fee.",
+      "Can I see your badges now?",
+      "Nobody spoke. They undid the pins on their badges and cleared a space in the brightest spot on the table."
+    ]
+  },
+  "true_enter": {
+    "chapter": "Finale · The Other Side",
+    "lines": [
+      "Six delicate engravings on the backs of six badges. The clips and pins had always hidden them. I lined them up on the table.",
+      "Dragon horns pointing at a paper plane. A marble holding down an invitation. Then a washbasin, a food cart, a reel of film.",
+      "Mine came last. Just a tiny rusty screw.",
+      "Am I really that dull to you?",
+      "Take the screw out first.",
+      "Under it was a transparent sheet folded four times. Over the engravings, it revealed an intricate blueprint.",
+      "A four-wheeled cart. A pull-out console. A machine with swappable cartridges. Flip up both side panels and there was room for six.",
+      "…The mobile arcade I designed?",
+      "We found the plans by the trash can the day you left. The half with the paper plane was soaked through.",
+      "I drew it again! I pieced the details together from recordings of you at work.",
+      "Some details are classified. Like a certain person's comments on your Demon Queen's taste in cinema.",
+      "We'd like to know what you meant to put in this last blank space.",
+      "A wide rectangle on the roof. I'd known for ages what the sign would say. I never quite dared write it down.",
+      "I was afraid saying it would mean I'd have to do it. And if I couldn't, you'd all think I was full of hot air.",
+      "We're asking for the name. We need to order the stencils before dawn. Save the acceptance speech."
+    ],
+    "choices": [
+      "Write “Low Tide” in the blank",
+      "Find out where they've hidden the cart first"
+    ]
+  },
+  "true_name": {
+    "chapter": "Finale · The Other Side",
+    "lines": [
+      "I picked up a permanent marker. Ten centimeters of empty space took me four deep breaths.",
+      "“Low Tide.” As expected. That saves us two hundred yuan on a sign.",
+      "Wait, you already made it?",
+      "All five stepped aside. Four little wheels popped out from under the “old crate” I'd been sitting on all night by the workbench."
+    ]
+  },
+  "true_cart": {
+    "chapter": "Finale · The Other Side",
+    "lines": [
+      "I searched from the counter to the storeroom before they couldn't stand it any longer.",
+      "You've been sitting on it.",
+      "I slowly looked down. A little blue tail poked through the wooden crate under the workbench. One gentle tug and four wheels dropped into place.",
+      "How come it already has a sign?",
+      "It just needs you to say it.",
+      "…Low Tide.",
+      "My voice was quieter than I'd expected. Someone had painstakingly given every stroke of those two words a fresh coat of paint."
+    ]
+  },
+  "launch": {
+    "chapter": "Finale · Seat Six",
+    "lines": [
+      "The drawer held spare joysticks and buttons from the old arcade. Five little fans on the other side, wires neatly bundled.",
+      "I built the console. Gave it a little of the computing power I've saved up. Enough for years.",
+      "I'll maintain the software. I found twenty-seven naming violations the other day and took the liberty of fixing them.",
+      "I drew the map! There's fog today. Drive into it and the streetlights change color with the tide.",
+      "My cart. Buns in the morning, swap the counter for the evening stall. Kids passing by can play for a seashell.",
+      "My projector, too. Let the record show that on Fridays, I pick the films.",
+      "So you've done it all already.",
+      "Holding that tiny screw, I felt a little disappointed. That took them aback, too. Then Claude laughed.",
+      "Were you hoping for “Oh dear, we're quite helpless! Only Mr. {hero} can save us”?",
+      "…A little.",
+      "All this time, did you think we ran after you because something in the arcade still needed fixing?",
+      "Five hands took turns unfolding the sixth little stool at the workbench. At last I could read the words printed on the seat.",
+      "“Today it's my turn to play.”",
+      "Our very first customer. Have a seat.",
+      "I heard myself sniff. All five pretended they hadn't heard a thing and got very busy inspecting a row of unplugged power strips.",
+      "Excuse me, boss. Pick a cartridge for me?"
+    ]
+  },
+  "true_best": {
+    "chapter": "High Score",
+    "lines": [
+      "Big Fish lifted the steamer lid with one hand and tried to cover her ledger with the other.",
+      "Hear ye! Our first customer has beaten every member of staff who played in the trial run!",
+      "How many staff was that?",
+      "Five. Plus a pigeon passing by.",
+      "Since you've broken the record, would you leave a message for the next player?",
+      "I took the pen she offered, bent over and wrote five words at the bottom of the scoreboard.",
+      "Your turn to take over.",
+      "Remember that. Next time you're here, check who's ahead of you."
+    ]
+  },
+  "true_star": {
+    "chapter": "Finale · Seat Six",
+    "lines": [
+      "The clear chime rang. Five little windows along the side of the cart, dark till now, lit up.",
+      "When the sixth came on, a cheer exploded behind me.",
+      "Yes! My victory lights! They work!",
+      "Get that last bit on film. I've got a voice-over for this grinning idiot. “Missing person turns himself in.”"
+    ]
+  },
+  "true_fall": {
+    "chapter": "Finale · Seat Six",
+    "lines": [
+      "I couldn't help laughing at the words on the screen. Mission failed.",
+      "Hey, boss. Lost on my first visit. Can I get someone to check the equipment?",
+      "Customers may file complaints. Pick up a wrench and you're out.",
+      "She wrestled the toolbox away from me. A cushion slipped behind my back. Someone rubbed my aching wrist.",
+      "All right. I'll be back for another round, then. I'll keep playing till you throw me out."
+    ]
+  },
+  "true_skip": {
+    "chapter": "The First Customer's Order",
+    "lines": [
+      "I scooted in to make room for them to sit.",
+      "No score for me today. I'll have the house special, please.",
+      "Two hot buns and a soy milk? To go?",
+      "For here. Could I get five extra pairs of chopsticks?",
+      "She reached for the chopstick holder. The others squeezed in at once. The cart's suspension squeaked under our weight.",
+      "First order, party of six, dining in. Folks, how many seconds do you give this batch of buns?"
+    ]
+  },
+  "last_coin": {
+    "chapter": "Finale · Midnight Continue",
+    "lines": [
+      "One minute left. The five of them moved the Tomorrow Ticket machine beside the cart. I reached for the coin slot, then stopped.",
+      "Three months. I've already signed. I can't just leave you waiting that long.",
+      "We've checked. The square outside your office has a night market every Saturday.",
+      "We still need a stall permit. You could help with that. When you have time.",
+      "We've got jobs too. If someone's on night shift, the others can cover the stall. That goes for you, too.",
+      "What if one day none of us feels like working?",
+      "Then we sit here together and wait for a really good meteor shower.",
+      "I dropped the token in. We crowded over two tiny buttons, hand on hand. Nobody gave the cue, but we all shouted together.",
+      "“Three, two, one!”",
+      "At midnight the arcade went dark, row by row. Only the emergency light at the door shone on the narrow ticket between us.",
+      "“Tomorrow, 6:20 a.m. Tideport Pier. Party of six.”",
+      "I asked what six people would be doing on the ferry.",
+      "Helping you move. And collecting the two iced coffees you've owed us for a year and a half."
+    ]
+  },
+  "true_end": {
+    "chapter": "Finale · Midnight Continue",
+    "lines": [
+      "At dawn the sea slipped down from the third stone step, one step at a time. Someone picked up a shell and laid it gently beside the cart's coin slot.",
+      "I got behind the camera and framed all five of them. Gemini told me to count to three. Claude asked if her hair was a mess.",
+      "Wait! We're missing someone!",
+      "I'm taking the picture.",
+      "We know. Look here.",
+      "They'd left the middle stool empty. My badge was clipped to the back, facing away. The little screw sparkled in the morning sun.",
+      "Just as I pressed the shutter, I heard it clearly. All five of them were calling my name.",
+      "We hung the print in pride of place on the cart. Later, people would point to the empty stool and ask if they could sit there.",
+      "Whenever they did, I'd step out from behind the cart, pull the stool out for them and leave a brass token on it.",
+      "Go ahead. It's your turn to play today."
+    ],
+    "ending": "Midnight Continue"
+  }
+}

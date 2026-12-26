@@ -1,13 +1,12 @@
 {
   "id": "cable",
-  "chapter": "交班前的考核",
   "bg": "booth",
   "bgm": "memory",
   "lines": [
-    ["", "大肥鱼从抽屉里找出员工游戏卡，用围裙把上面的灰擦干净。"],
-    ["deepseek", "我们早改了规矩。随便挑个游戏，过了就可以让机修班替你开机。", "think"],
-    ["hero", "要是没过呢？"],
-    ["deepseek", "那就请您亲自动手。很累的哦。", "base"]
+    [""],
+    ["deepseek", "think"],
+    ["hero"],
+    ["deepseek", "base"]
   ],
   "arcade": {
     "id": "cable",

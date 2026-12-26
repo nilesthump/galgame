@@ -89,7 +89,7 @@ public partial class Main
             _rejectedImports.Remove(uri);
             if (cart == null) { Message(T("importDuplicate")); return; }
             ArcadeMenu(Scan().FindIndex(c => c.Id == cart.Id) / GamesPerPage);
-            Message(F("importDone", cart.Title));
+            Message(F("importDone", cart.Localize(_language).Title));
         }
         catch (Exception ex)
         {

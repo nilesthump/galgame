@@ -42,7 +42,7 @@ public static class MobileFiles
                 zip.Position = 0;
                 ZipFile.ExtractToDirectory(zip, content);
             }
-            if (!File.Exists(Path.Combine(content, "content", "ui.json")) ||
+            if (!File.Exists(Path.Combine(LanguagePack.Folder(content, LanguagePack.Default), "ui.json")) ||
                 !File.Exists(Path.Combine(content, "content", "story", "index.json")))
                 throw new InvalidDataException(nameof(content));
             Directory.Move(content, target);

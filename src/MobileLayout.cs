@@ -1,15 +1,17 @@
 using Godot;
+using AfterHours.Core;
 
 namespace AfterHours;
 
 public partial class Main
 {
-    private static void ConfigureFontFallback(Font font, string title)
+    private static void ConfigureFontFallback(Font font, LanguageInfo language)
     {
         // Android can select a Latin font for isolated CJK punctuation. Resolve
-        // the Chinese font once and include punctuation in the same fallback.
-        if (string.IsNullOrEmpty(title)) return;
-        var paths = OS.GetSystemFontPathForText("sans-serif", title, "zh-CN", "Hani");
+        // the appropriate CJK font once and include punctuation in the same fallback.
+        string title = language.Name;
+        string suffix = language.Code.StartsWith("ja") ? " JP" : " SC";
+        var paths = OS.GetSystemFontPathForText("sans-serif", title, language.Code, "Hani");
         foreach (var path in paths)
         {
             var file = new FontFile();
@@ -18,7 +20,7 @@ public partial class Main
             for (int i = 0; i < file.GetFaceCount(); ++i)
             {
                 var face = new FontVariation { BaseFont = file, VariationFaceIndex = i };
-                if (face.GetFontName().EndsWith(" SC")) { cjk = face; break; }
+                if (face.GetFontName().EndsWith(suffix)) { cjk = face; break; }
             }
             font.Fallbacks = new Godot.Collections.Array<Font> { cjk };
             break;

@@ -1,16 +1,15 @@
 {
   "id": "deepseek_win",
-  "chapter": "试吃员",
   "bg": "booth",
   "bgm": "deepseek",
   "lines": [
-    ["", "成绩过了线。大肥鱼从蒸笼里拣了个包子，拿油纸托着，双手递过来。"],
-    ["deepseek", "试吃资格生效。麻烦评价一下，最好趁我还没紧张到把下一个吃掉。", "shy"],
-    ["hero", "有点烫。要不要一起等一等？"],
-    ["deepseek", "也行。昨天我在码头试卖，有个人也跟我说烫。", "calm"],
-    ["hero", "你怎么回的？"],
-    ["deepseek", "我跟他等了一班船。后来他告诉我，他儿子也在对岸上班。"],
-    ["", "我们分着吃完那只包子。她把油纸仔细对折，给账本腾出一块地方。"]
+    [""],
+    ["deepseek", "shy"],
+    ["hero"],
+    ["deepseek", "calm"],
+    ["hero"],
+    ["deepseek"],
+    [""]
   ],
   "next": "deepseek_bill",
   "movie": "deepseek_1",

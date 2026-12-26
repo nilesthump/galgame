@@ -1,14 +1,13 @@
 {
   "id": "claude_game",
-  "chapter": "请你做我的观众",
   "bg": "hall",
   "bgm": "claude",
   "lines": [
-    ["", "她把那枚硬币夹在两根手指之间，硬币的边缘映着舞池上方最亮的一盏灯。"],
-    ["hero", "有指定曲目吗，老师？"],
-    ["claude", "今晚准你自己选。等你结束，我想请你教我一件事。", "calm"],
-    ["hero", "我还以为是你来考我。"],
-    ["claude", "谁规定了学生不能请老师跳舞？", "base"]
+    [""],
+    ["hero"],
+    ["claude", "calm"],
+    ["hero"],
+    ["claude", "base"]
   ],
   "arcade": {
     "id": "cable",

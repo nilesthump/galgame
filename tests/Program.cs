@@ -9,8 +9,8 @@ string root = Path.GetFullPath(args.Single());
 string temp = Directory.CreateTempSubdirectory("afterhours-checks-").FullName;
 try
 {
-    var ui = Book.Read<Dictionary<string,string>>(Path.Combine(root,"content","ui.json"));
-    CheckText(ui);
+    var languages = LanguagePack.Discover(root);
+    var chinese = LanguagePack.Load(root, languages.Single(l => l.Code == LanguagePack.Default));
     CheckUpdates();
     CheckSessions();
     var carts = Catalog.Scan(root, error => throw new InvalidDataException(error));
@@ -19,17 +19,15 @@ try
     CheckStages();
     CheckPlugins();
     CheckMobileFiles();
-    var book = Book.Open(root, ui, carts.Select(c => c.Id));
-    Require(Book.Open(root,ui).Nodes.Count == book.Nodes.Count, "runtime without installed games");
+    var book = Book.Open(root, chinese, carts.Select(c => c.Id));
+    Require(Book.Open(root,chinese).Nodes.Count == book.Nodes.Count, "runtime without installed games");
     bool rejected = false;
-    try { Book.Open(root,ui,Array.Empty<string>()); } catch (InvalidDataException) { rejected = true; }
+    try { Book.Open(root,chinese,Array.Empty<string>()); } catch (InvalidDataException) { rejected = true; }
     Require(rejected, "build must reject missing story cartridges");
-    CheckMusic(book,ui);
+    CheckLanguages(languages, chinese, book);
     CheckStanding(book);
     CheckName(book);
     CheckPlayback(book);
-    CheckStory(book);
-    CheckResults(book,ui);
     CheckReading(book);
     CheckSaves(book);
     Console.WriteLine("PASS: external text + cartridges, arcade win/loss, routes, saves, rollback");
@@ -191,6 +189,12 @@ static void CheckStanding(Book book)
     Require((scene with {Lines=[["gpt","hello"]]}).StageAt(0)==("opening",null), "still without poses");
 }
 
+void CopyCabinet(string destination)
+{
+    string dir = Directory.CreateDirectory(LanguagePack.Folder(destination, LanguagePack.Default)).FullName;
+    File.Copy(Path.Combine(LanguagePack.Folder(root,LanguagePack.Default),"cabinet.json"), Path.Combine(dir,"cabinet.json"));
+}
+
 void CheckSessions()
 {
     var data = Path.Combine(temp, "sessions");
@@ -200,26 +204,31 @@ void CheckSessions()
     var art = Directory.CreateDirectory(Path.Combine(data, "assets","art")).FullName;
     File.WriteAllBytes(Path.Combine(art, "hall.webp"), []);
     File.WriteAllText(Path.Combine(story,"index.json"), """{"start":"begin"}""");
-    void Write(string dir, string file, Episode node) => File.WriteAllText(Path.Combine(dir,file+".json"),
-        JsonSerializer.Serialize(node,new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
     var ui = new Dictionary<string,string> { ["track.day"]="Day", ["track.night"]="Night" };
+    var pack = new LanguagePack(new("test","Test"),ui,new(),new(),new());
+    void Write(string dir, string file, Episode node)
+    {
+        pack.Story[node.Id] = new(node.Chapter, node.Lines.Select(row=>row[1]).ToArray(), Ending:node.Ending?.Title);
+        var cues = node with { Chapter=null, Lines=node.Lines.Select(row=>row.Where((_,i)=>i!=1).ToArray()).ToArray() };
+        File.WriteAllText(Path.Combine(dir,file+".json"), JsonSerializer.Serialize(cues,Book.Format));
+    }
     var begin = new Episode("begin","Start","hall",[["","First"]],Next:"end",Memories:["memory_test"],Bgm:"day");
     Write(routes,"01",begin);
     Write(routes,"02",new("end","End","hall",[["","Done"]],Ending:new("a","Title"),Bgm:"day"));
     var part = new Episode("one","Earlier","hall",[["","Original"]],Bgm:"night");
     Write(shared,"02_tail",part with {Id="two"});
     Write(shared,"01_first",part);
-    var r = new Session(Book.Open(data, ui),new());
+    var r = new Session(Book.Open(data, pack),new());
     Require(r.Step() && r.Line[1]=="Original", "memory entry");
     var slot = r.Snapshot();
     File.Delete(Path.Combine(shared,"01_first.json"));
     Write(shared,"01_renamed",part with { Lines=[["","Edited"]] });
-    r = new Session(Book.Open(data, ui),new());
+    r = new Session(Book.Open(data, pack),new());
     Require(r.Restore(slot) && r.Line[1]=="Edited" && r.Current.Bgm=="night" && r.Step() && r.Line[1]=="Original" &&
         r.Step() && r.At.Node=="end" && r.Current.Bgm=="day", "edit one file, resume inside memory, return");
     void Reject(string reason)
     {
-        try { Book.Open(data, ui); }
+        try { Book.Open(data, pack); }
         catch (InvalidDataException) { return; }
         throw new Exception(reason);
     }
@@ -242,7 +251,7 @@ void CheckSessions()
         string key = pose == "base" ? "gpt" : "gpt_"+pose;
         File.WriteAllBytes(Path.Combine(standing,key+".webp"), []);
         Write(routes,"01",begin with {Lines=[["gpt","Hi",pose]]});
-        Require(Book.Open(data,ui).Nodes["begin"].StageAt(0)==("hall",key),pose);
+        Require(Book.Open(data,pack).Nodes["begin"].StageAt(0)==("hall",key),pose);
     }
     foreach (string[] invalid in new string[][] {
         ["gpt","Hi","unknown"], ["hero","Hi","joy"], ["","Hi","base"],
@@ -279,8 +288,7 @@ void CheckArcade(List<Cartridge> carts)
     }
     Require(human.Won && human.Score == 100 && idle.Lost && idle.Score == 0, "dash");
 
-    var builtins = Directory.CreateDirectory(Path.Combine(temp, "content","arcade")).FullName;
-    File.Copy(Path.Combine(root,"content","arcade","cabinet.json"), Path.Combine(builtins,"cabinet.json"));
+    CopyCabinet(temp);
     void Install(string folder, string id, string title)
     {
         var dir = Directory.CreateDirectory(Path.Combine(temp, folder)).FullName;
@@ -430,8 +438,9 @@ void CheckStages()
 void CheckPlugins()
 {
     var host = Path.Combine(temp, "plugin-host");
+    CopyCabinet(host);
     var builtins = Directory.CreateDirectory(Path.Combine(host, "content", "arcade")).FullName;
-    foreach (var file in new[] { "cabinet.json", "cable/manifest.json", "dash/manifest.json" })
+    foreach (var file in new[] { "cable/manifest.json", "dash/manifest.json" })
     {
         var target = Path.Combine(builtins, file);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -672,12 +681,12 @@ static void CheckReading(Book book)
     foreach (var (id,times) in totals) Require(times.Min() >= 3600, id + " under one hour");
 }
 
-void CheckResults(Book book, Dictionary<string,string> ui)
+void CheckResults(Book book, Dictionary<string,string> ui, bool original)
 {
     var movies = new HashSet<string>();
     foreach (var ep in book.Nodes.Values)
     {
-        Require(ep.Lines.All(l=>l[1].Length<=68), "text exceeds two rows: " + ep.Id);
+        if (original) Require(ep.Lines.All(l=>l[1].Length<=68), "text exceeds two rows: " + ep.Id);
         if (ep.Movie is string clip)
         {
             Require(ui.ContainsKey("movie."+clip) && ep.Still!=null, clip);
@@ -800,8 +809,8 @@ void CheckMobileFiles()
         return result;
     }
 
-    using var package = Zip(("content/ui.json", "{}"), ("content/story/index.json", "{}"),
-        ("content/arcade/cabinet.json", File.ReadAllText(Path.Combine(root,"content","arcade","cabinet.json"))),
+    using var package = Zip(("content/languages/zh-CN/ui.json", "{}"), ("content/story/index.json", "{}"),
+        ("content/languages/zh-CN/cabinet.json", File.ReadAllText(Path.Combine(LanguagePack.Folder(root,LanguagePack.Default),"cabinet.json"))),
         ("content/arcade/cable/manifest.json", File.ReadAllText(Path.Combine(root,"content","arcade","cable","manifest.json"))));
     string digest = Convert.ToHexString(SHA256.HashData(package.ToArray()));
     string dir = MobileFiles.PrepareBase(user, digest, package.CopyTo);
@@ -909,4 +918,86 @@ void CheckMobileFiles()
     File.WriteAllText(Path.Combine(manual,".afterhours-import"),Guid.NewGuid().ToString("N"));
     Require(!MobileFiles.CanRemove(desktop, Arcade().Single()), "manual folder with fake marker is removable");
     Console.WriteLine("Windows: drop-in ZIP, rescan, bad cards, duplicate ID, removal, picker reimport, manual folder");
+}
+
+void CheckLanguages(List<LanguageInfo> options, LanguagePack chinese, Book original)
+{
+    var expected = new[] { "zh-CN", "en", "ja" };
+    Require(expected.All(code => options.Any(l=>l.Code==code)), "Missing bundled language");
+
+    var play = new Session(original, new());
+    play.SkipToBoundary();
+    Require(play.Sign("A7") && play.Step(), "signed before switching");
+    var saved = play.Snapshot();
+    foreach (var info in options.Where(l => expected.Contains(l.Code)))
+    {
+        var pack = LanguagePack.Load(root, info, chinese);
+        CheckText(pack.Ui);
+        var carts = Catalog.Scan(root, error=>throw new InvalidDataException(error), language:pack);
+        var book = Book.Open(root, pack, carts.Select(c=>c.Id));
+        Require(book.Nodes.Keys.SequenceEqual(original.Nodes.Keys), info.Code+" scene order");
+        foreach (var (id, source) in original.Nodes)
+        {
+            var ep = book.Nodes[id];
+            Require(source.Paths().Select(p=>p.To).SequenceEqual(ep.Paths().Select(p=>p.To)) &&
+                ep.Ending?.Id == source.Ending?.Id && ep.Lines.Length == source.Lines.Length, id);
+            for (int i=0; i<ep.Lines.Length; i++)
+            {
+                Require(source.Lines[i][0]==ep.Lines[i][0] && ep.StageAt(i)==source.StageAt(i), id+" stage");
+                Require(ep.Lines[i][1].Split(Session.Token).Length == source.Lines[i][1].Split(Session.Token).Length,
+                    id+" name");
+            }
+        }
+        var resumed = new Session(book,new());
+        Require(resumed.Restore(saved) && resumed.Hero=="A7" && resumed.At==saved.Current &&
+            resumed.Past.SequenceEqual(saved.Past) && resumed.Render(resumed.Line[1]).Contains("A7") &&
+            resumed.Undo() && resumed.At==saved.Past[^1], info.Code+" switch and rollback");
+        foreach (var cart in carts.Where(c=>pack.Games.ContainsKey(c.Id)))
+            Require(cart.Title==pack.Games[cart.Id].Title && cart.Labels["pause"]==pack.Cabinet["pause"] &&
+                (cart.Id!="orbit" || cart.Strings["heading"]==pack.Games["orbit"].Strings["heading"]), cart.Id);
+        if (info.Code != LanguagePack.Default)
+            Require(pack.Ui["new"] != chinese.Ui["new"] && book.Nodes[book.Start].Lines[0][1] !=
+                original.Nodes[original.Start].Lines[0][1], info.Code+" untranslated");
+        CheckMusic(book,pack.Ui);
+        CheckStory(book);
+        CheckResults(book,pack.Ui,info.Code == LanguagePack.Default);
+    }
+    var fixture = Path.Combine(temp, "language-list");
+    string Add(string code,string json)
+    {
+        var folder = Directory.CreateDirectory(LanguagePack.Folder(fixture,code)).FullName;
+        File.WriteAllText(Path.Combine(folder,"language.json"),json);
+        return folder;
+    }
+    Add("broken", "{");
+    for (int i=1; i<=12; i++) Add("test-"+i, """{"name":"Test"}""");
+    var found = LanguagePack.Discover(fixture);
+    Require(found.Count == 12 && found.All(p=>p.Code!="broken"),"language folder discovery");
+    var src = LanguagePack.Folder(root,LanguagePack.Default);
+    var copy = Add("fr", """{"name":"Français"}""");
+    void Copy(string file)
+    {
+        string target = Path.Combine(copy,Path.GetRelativePath(src,file));
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.Copy(file,target,true);
+    }
+    foreach (string file in Directory.GetFiles(src,"*.json",SearchOption.AllDirectories))
+        if (Path.GetFileName(file)!="language.json") Copy(file);
+    var extra = LanguagePack.Discover(fixture).Single(p=>p.Code=="fr");
+    Require(LanguagePack.Load(fixture,extra,chinese).Info.Name=="Français","new language without code changes");
+    void Reject(string file,string before,string after)
+    {
+        string f = Path.Combine(copy,file);
+        string text = File.ReadAllText(f);
+        File.WriteAllText(f,text.Replace(before,after));
+        try { LanguagePack.Load(fixture,extra,chinese); }
+        catch (InvalidDataException) { File.WriteAllText(f,text); return; }
+        throw new Exception("Accepted broken translation: " + file);
+    }
+    Reject("ui.json","{0:00}","{4:00}");
+    Reject("cabinet.json","\"pause\"","\"oops\"");
+    Reject("story/00_opening.json","{hero}","");
+    File.Delete(Path.Combine(copy,"language.json"));
+    Require(LanguagePack.Discover(fixture).Count==12,"removed pack on rescan");
+    Console.WriteLine($"Languages: {expected.Length} packs, all nodes, names, saves, games and discovery");
 }

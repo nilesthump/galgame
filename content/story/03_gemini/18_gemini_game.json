@@ -1,14 +1,13 @@
 {
   "id": "gemini_game",
-  "chapter": "星星不许偷听",
   "bg": "roof",
   "bgm": "gemini",
   "lines": [
-    ["", "她挨着我坐下，把手持机塞进我怀里。屏幕上方有一颗褪了色的星星贴纸。"],
-    ["hero", "说好了，你可以慢慢想。"],
-    ["gemini", "待会儿我开口之前，你先数到三。", "think"],
-    ["hero", "出声数，还是心里数？"],
-    ["gemini", "心里。出声数的话，我会忍不住跟你一起念。", "shy"]
+    [""],
+    ["hero"],
+    ["gemini", "think"],
+    ["hero"],
+    ["gemini", "shy"]
   ],
   "arcade": {
     "id": "dash",

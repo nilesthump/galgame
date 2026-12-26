@@ -1,14 +1,13 @@
 {
   "id": "claude_hum",
-  "chapter": "大小姐的第三拍",
   "bg": "hall",
   "bgm": "claude",
   "lines": [
-    ["", "我闭起眼，照记忆哼了两句。她安静了十秒钟，终于捂住我的嘴。"],
-    ["claude", "你哼的是明早垃圾车经过时会放的那首。", "surprise"],
-    ["hero", "我只会这一首三拍子的。"],
-    ["claude", "……好吧。谁叫它的确是三拍子。", "calm"],
-    ["", "她握住我的右手，在掌心敲了三下。这一次，轮到我跟着她轻声数拍。"]
+    [""],
+    ["claude", "surprise"],
+    ["hero"],
+    ["claude", "calm"],
+    [""]
   ],
   "next": "claude_before_01"
 }

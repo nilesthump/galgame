@@ -67,9 +67,9 @@
 | Gemini | ![gemini base](../assets/standing/gemini.webp) | ![gemini calm](../assets/standing/gemini_calm.webp) | ![gemini think](../assets/standing/gemini_think.webp) | ![gemini surprise](../assets/standing/gemini_surprise.webp) | ![gemini joy](../assets/standing/gemini_joy.webp) | ![gemini shy](../assets/standing/gemini_shy.webp) | ![gemini sad](../assets/standing/gemini_sad.webp) |
 | Grok | ![grok base](../assets/standing/grok.webp) | ![grok calm](../assets/standing/grok_calm.webp) | ![grok think](../assets/standing/grok_think.webp) | ![grok surprise](../assets/standing/grok_surprise.webp) | ![grok joy](../assets/standing/grok_joy.webp) | ![grok shy](../assets/standing/grok_shy.webp) | ![grok sad](../assets/standing/grok_sad.webp) |
 
-`base` 使用角色 ID 同名文件，其他动作依次为 `calm`、`think`、`surprise`、`joy`、`shy`、`sad`，文件名为 `角色ID_动作.webp`。修改[剧本台词的第三项](../README.md#修改内容)即可指定动作。同一场内，角色再次说话会延续自己上个姿势。转折、回应、认错和告白时再切换动作。
+`base` 使用角色 ID 同名文件，其他动作依次为 `calm`、`think`、`surprise`、`joy`、`shy`、`sad`，文件名为 `角色ID_动作.webp`。在[场景文件](../README.md#修改剧情)的 `lines` 中用第二项指定动作，例如 `["gpt", "shy"]`。同一场内，角色再次说话会延续自己上个姿势。转折、回应、认错和告白时再切换动作。
 
-例如 [GPT 的高分反应](../content/story/01_gpt)先保留纸飞机定格，接着抬指示意第一名，笑谈三段获胜感言，最后侧过脸请玩家看信。同一段接线或飞行的过程都能接入这套反应。
+例如 [GPT 的高分反应](../content/story/01_gpt/19_gpt_best.json)先保留纸飞机定格，接着抬指示意第一名，笑谈三段获胜感言，最后侧过脸请玩家看信。对白见[简体中文个人线](../content/languages/zh-CN/story/01_gpt.json)的 `gpt_best`。各语言共用同一套动作，翻译时逐行对照，确保语气变化和立绘同步。
 
 ## 交付前逐项检查
 

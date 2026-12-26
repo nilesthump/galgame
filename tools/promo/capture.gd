@@ -16,7 +16,7 @@ func _initialize():
         quit(2)
         return
     DirAccess.make_dir_recursive_absolute(saves)
-    words = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui.json"))
+    words = JSON.parse_string(FileAccess.get_file_as_string("res://content/languages/zh-CN/ui.json"))
     run.call_deferred()
 
 func check(ok, label):

@@ -38,6 +38,7 @@ public sealed class Profile
         return true;
     }
 
+    public string Language { get; set; } = LanguagePack.Default;
     public int Music { get; set; } = 5;
     public int Speed { get; set; } = 2;
     private int _playbackRate = 1;

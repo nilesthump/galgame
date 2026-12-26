@@ -1,0 +1,147 @@
+{
+  "all_shelf": {
+    "chapter": "Lost and Found",
+    "lines": [
+      "A coverless shift log lay at the bottom of the box. On the first page, the old rules.",
+      "“Count valuables in person. Claimants must be able to tell the story behind each item.”",
+      "What counts as valuable?",
+      "Anything you'd throw out now and come back at dawn to dig out of the trash.",
+      "She nudged the bin a little farther away. I took a good look and picked the thing I'd miss most."
+    ],
+    "choices": [
+      "An old exam paper with a flying dragon on it",
+      "A shoe pattern scented with chestnuts"
+    ]
+  },
+  "all_spring": {
+    "chapter": "Room for Grown-Ups",
+    "lines": [
+      "I drew a thin sheet from under the receipts. On the back, a dragon in blue ink flew a very crooked course.",
+      "An exam paper, of all things. My senpai, always so eager to play teacher, had taken quite a tumble on this one."
+    ]
+  },
+  "all_winter": {
+    "chapter": "A Relic of the Fog",
+    "lines": [
+      "A paper pattern for a shoe last, footprints of every size around the edges. The biggest sheltered the smallest right in the middle.",
+      "It still smelled faintly of chestnuts. Holding it, I was back in that all-enveloping fog."
+    ]
+  },
+  "all_first": {
+    "chapter": "The First Page of the Shift Log",
+    "lines": [
+      "For a moment the names on the page lined up with the figures at the counter tonight.",
+      "Auntie Zhu always said everyone who came to Low Tide learned at least one useless thing here.",
+      "I followed the list down. For the silly things they'd taught me alone, every one of them deserved a plaque by the door."
+    ],
+    "choices": [
+      "Sheet music marked with a whale's tail",
+      "A movie poster covered in names"
+    ]
+  },
+  "all_summer": {
+    "chapter": "The Sound in the Pipes",
+    "lines": [
+      "A thin sheet with a whale's tail drawn on it was stuck to the bottom. Against the light, I saw bars of uneven length on the back.",
+      "I remembered someone running around with a crooked ruler, measuring the sounds of all of Tideport."
+    ]
+  },
+  "all_cinema": {
+    "chapter": "An Old Poster",
+    "lines": [
+      "A hand-drawn poster, names crowded along the bottom. Someone had drawn a red line through one. Someone else had made it thicker.",
+      "I knew that sprawling signature. Its owner had decreed that anyone who saw it owed her a movie ticket."
+    ]
+  },
+  "all_last": {
+    "chapter": "Sharing a Table",
+    "lines": [
+      "When I first got my badge, I could run my finger across the smooth back without catching a single rough edge.",
+      "Since then it'd scraped up candy wrappers, clipped film together, even served as a set square in a kid's exercise book.",
+      "I found the last few things in the brown paper. One by one, the little nicks and rough edges got their stories back."
+    ]
+  },
+  "all_again": {
+    "chapter": "The Closing Bell",
+    "lines": [
+      "A breeze upstairs sent a pen rolling off the counter. When I reached for it, I realized both legs had gone numb from crouching.",
+      "A few things had fallen out. I picked them up, folded them along the old creases and put them back one by one.",
+      "Who's taking this box tomorrow?",
+      "Whoever remembers where every last thing came from gets to keep it.",
+      "She winked. Someone quietly slid the lid across the narrow counter to me.",
+      "I closed the box and cleared the flattest spot in my suitcase for it."
+    ]
+  },
+  "closing": {
+    "chapter": "Last Shift · Two Doors",
+    "lines": [
+      "The wind blew the back door unlatched. Wading through the shallow puddles in the alley, I could be at the ferry terminal in eight minutes.",
+      "My suitcase leaned against the wall. All five were at the counter, trying to pick the sharpest of those five ridiculous prints.",
+      "If just one of them turned around now, I thought, I'd stay."
+    ],
+    "choices": [
+      "Go over and ask if I can pick one too",
+      "Slip out the back and wait for dawn at the terminal"
+    ]
+  },
+  "bad_warn": {
+    "chapter": "Last Shift · Two Doors",
+    "lines": [
+      "I lifted the wheels off the floor. The metal door scraped softly against the tiles.",
+      "{hero}?",
+      "Someone called my name. This time all five turned around in time."
+    ],
+    "choices": [
+      "Put down my bags and say the goodbye I owe them",
+      "Just say “Take care” and leave alone"
+    ]
+  },
+  "bad_end": {
+    "chapter": "After Closing",
+    "lines": [
+      "Take care.",
+      "I closed the door. Footsteps followed for a few paces, then stopped behind it.",
+      "A little over ten minutes later, Auntie Zhu called me at the terminal. What date was on the last ticket?",
+      "I reached down and found the brass token. Still in my pocket.",
+      "I ran back along the seawall. Eight minutes of road, and I couldn't reach the end of it.",
+      "As I rounded the last corner, the three little drops of water in the sign for “Tide” went dark, one by one.",
+      "At dawn I got a voice message. Five voices together. “Safe travels, {hero}.” A long silence followed, leaving room for me to speak.",
+      "On the ferry I recorded reply after reply. None seemed good enough.",
+      "A year later I knew how many waves broke in the last few seconds of that message. I still hadn't pressed the little red button again."
+    ],
+    "ending": "An Eight-Minute Walk"
+  },
+  "normal_1": {
+    "chapter": "Last Shift · Use the Front Door",
+    "lines": [
+      "Let me pick one too. I want the silliest.",
+      "My apologies. After a rigorous blind review, the judges unanimously awarded first place to all five.",
+      "I put my suitcase back behind the counter. We brought over stools and sat in a circle, just like payday.",
+      "I have to go. The 6:20 ferry tomorrow. I've signed on for three months. I nearly slipped out on my own again just now.",
+      "How long are you planning to keep us waiting this time?",
+      "September 30, four in the afternoon. I'll come back and take you all out. If I'm going to be late, I'll call ahead.",
+      "I want crab that day.",
+      "I want the table by the window.",
+      "Hold on. Doesn't this date only have room for two?",
+      "I handed them the brass token. It passed through six pairs of hands and into the slot.",
+      "Those first two customers were “Jiang” and “The Entire Class.”",
+      "You remember? I was too lazy to put a limit on name length.",
+      "Six names jostled on the last ticket. The old machine coughed right up to the last second, but it came through.",
+      "We carried the last bag of trash out the front door. It weighed next to nothing. There was a whole line of people to carry it."
+    ]
+  },
+  "normal_end": {
+    "chapter": "Last Shift · Use the Front Door",
+    "lines": [
+      "As the first ferry docked, my phone chimed. Our group chat was now called “Crab at Four on September 30.”",
+      "Breaking news. Your admin checked the tide tables. Crab will probably cost a fortune that day.",
+      "I move we make it next Saturday!",
+      "Seconded.",
+      "Seconded. If it's good next Saturday, we can go again in September.",
+      "Five votes to none. Would a certain absent developer please open his calendar immediately?",
+      "I looked at the screen and typed “Okay.” Then I added, “I miss you already.”",
+      "For once, nobody scrambled for a screenshot. I didn't unsend it."
+    ],
+    "ending": "Use the Front Door"
+  }
+}

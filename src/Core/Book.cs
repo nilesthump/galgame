@@ -77,7 +77,7 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
 
     // One source session per file. Shared flashbacks get a stable return address
     // in the node key, so old saves still need only a node ID and a line number.
-    private static Book LoadSessions(string directory)
+    private static Book LoadSessions(string directory, LanguagePack language)
     {
         var start = Read<Index>(Path.Combine(directory, "index.json")).Start;
         var nodes = new Dictionary<string, Episode>();
@@ -93,6 +93,7 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
                 try { ep = Read<Episode>(file); }
                 catch (JsonException error) { throw new InvalidDataException(file + Environment.NewLine + error.Message,error); }
                 if (!Key(ep.Id) || !ids.Add(ep.Id)) throw new InvalidDataException(file);
+                ep = language.Bind(ep);
                 if (!shared) { nodes.Add(ep.Id, ep); continue; }
                 if (ep.Next != null || ep.Choices != null || ep.Ending != null || ep.Arcade != null || ep.Memories != null || ep.Signature)
                     throw new InvalidDataException(file);
@@ -100,6 +101,7 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
                 memories[chapter].Add(ep);
             }
         }
+        if (ids.Count != language.Story.Count) throw new InvalidDataException(nameof(language.Story));
         var used = new HashSet<string>();
         foreach (var entry in nodes.Values.Where(n => n.Memories != null).ToArray())
         {
@@ -134,9 +136,10 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
             Path.Combine(root,"assets","music",id+".ogg");
     }
 
-    public static Book Open(string root, IReadOnlyDictionary<string, string> ui, IEnumerable<string> catalog = null)
+    public static Book Open(string root, LanguagePack language, IEnumerable<string> catalog = null)
     {
-        Book book = LoadSessions(Path.Combine(root, "content", "story"));
+        var ui = language.Ui;
+        Book book = LoadSessions(Path.Combine(root, "content", "story"), language);
         if (book.Nodes == null || !book.Nodes.ContainsKey(book.Start)) throw new InvalidDataException(nameof(Start));
         var ends = new HashSet<string>();
         var standing = new HashSet<string>();

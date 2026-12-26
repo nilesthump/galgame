@@ -200,5 +200,11 @@
   "stage.tide.3": "斜向潮汐",
   "stage.tide.4": "暗礁回声",
   "stage.tide.5": "水母航道",
-  "stage.tide.6": "深海长明"
+  "stage.tide.6": "深海长明",
+  "language": "语言",
+  "languageTitle": "语言 / Language",
+  "languageActive": "当前使用",
+  "languageUnavailable": "语言包不可用",
+  "languageRescan": "重新扫描",
+  "languageFailed": "无法切换语言，请检查语言包。"
 }

@@ -251,10 +251,13 @@ public partial class Main
             Text(val,942,y,307,62,26,Mint,true);
             Btn("+",1255,y,84,62,()=>{set(1);Persist();Settings();});
         }
-        Row("volume",IsMobileLayout?231:207,(_profile.Music*10)+"%",d=>{_profile.Music=Math.Clamp(_profile.Music+d,0,10);ChangeVolume();});
-        Row("speed",IsMobileLayout?377:310,T("speeds").Split('|')[_profile.Speed],d=>_profile.Speed=(_profile.Speed+d+4)%4);
+        Row("volume",IsMobileLayout?201:190,(_profile.Music*10)+"%",d=>{_profile.Music=Math.Clamp(_profile.Music+d,0,10);ChangeVolume();});
+        Row("speed",IsMobileLayout?305:267,T("speeds").Split('|')[_profile.Speed],d=>_profile.Speed=(_profile.Speed+d+4)%4);
         if (!IsMobileLayout)
-            Row("screen",413,T(_profile.Fullscreen?"on":"off"),d=>{_profile.Fullscreen=!_profile.Fullscreen;SetScreen();});
+            Row("screen",344,T(_profile.Fullscreen?"on":"off"),d=>{_profile.Fullscreen=!_profile.Fullscreen;SetScreen();});
+        int languageY = IsMobileLayout ? 409 : 421;
+        Text(T("language"),240,languageY,378,64,27,Ivory);
+        Btn(_language.Info.Name + "    ›",852,languageY,487,64,Languages,size:26).Name = "ChooseLanguage";
         Box(240,506,1099,1,Edge);
         UpdateRow();
         Text(T(IsMobileLayout?"mobileKeys":"keys"),109,663,1382,55,IsMobileLayout?26:20,Dim,true);

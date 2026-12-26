@@ -11,7 +11,7 @@ using System.Text.RegularExpressions;
 
 namespace AfterHours.Arcade;
 
-public sealed class Cartridge
+public sealed record Cartridge
 {
     public int Format { get; init; }
     public string Id { get; init; } = "";
@@ -32,6 +32,18 @@ public sealed class Cartridge
     [JsonIgnore] public string Folder { get; internal set; } = "";
     [JsonIgnore] public bool External { get; internal set; }
     [JsonIgnore] internal Dictionary<string,string> Labels { get; set; } = new();
+
+    internal Cartridge Localize(LanguagePack? language)
+    {
+        // Third-party cartridges retain their own text, even on a localized cabinet.
+        if (language == null || !language.Games.TryGetValue(Id, out var text) ||
+            (External && !((Id == "relay" && Kind == "cable" && FreePlay == "tide") ||
+                (Id == "orbit" && Kind == "gdscript" && text.Strings != null &&
+                    Strings.Keys.ToHashSet().SetEquals(text.Strings.Keys)))))
+            return this;
+        return this with { Title = text.Title, Description = text.Description,
+            Instructions = text.Instructions, Strings = text.Strings ?? Strings };
+    }
 
     // Inspect the entry, never load code while listing cartridges. Recheck on each launch.
     internal string CheckedEntryPath()
@@ -115,17 +127,17 @@ public static class Catalog
     }
 
     public static List<Cartridge> Scan(string gameRoot, Action<string> onWarning, string? userExpansions = null,
-        Action<string>? onUnavailable = null, bool importZips = false)
+        Action<string>? onUnavailable = null, bool importZips = false, LanguagePack? language = null)
     {
         var carts = new List<Cartridge>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         gameRoot = Path.GetFullPath(gameRoot);
         var builtins = Path.Combine(gameRoot, "content", "arcade");
-        var uiPath = Path.Combine(builtins, "cabinet.json");
+        var uiPath = Path.Combine(LanguagePack.Folder(gameRoot, LanguagePack.Default), "cabinet.json");
         Dictionary<string,string> labels;
         try
         {
-            labels = Read<Dictionary<string,string>>(uiPath);
+            labels = language?.Cabinet ?? Read<Dictionary<string,string>>(uiPath);
             foreach (var k in new[] { "name", "exit", "pause", "resume", "retry", "start", "continue",
                 "won", "lost", "paused", "ready", "help", "moves", "signal", "lives", "caught", "score",
                 "enterHint", "keys", "external", "builtin", "in", "out", "newBoard", "sameBoard",
@@ -150,7 +162,7 @@ public static class Catalog
         {
             if (!seen.Add(cart.Id)) throw new InvalidDataException(nameof(Cartridge.Id));
             cart.Labels = labels;
-            carts.Add(cart);
+            carts.Add(cart.Localize(language));
         }
 
         var bundled = Path.Combine(gameRoot, "expansions");

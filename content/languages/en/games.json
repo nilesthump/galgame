@@ -1,0 +1,63 @@
+{
+  "cable": {
+    "title": "Night Operator",
+    "description": "Someone is waiting for a call to go through.",
+    "instructions": [
+      "Link the top left to the bottom right.",
+      "Tap to turn a tile 90° clockwise.",
+      "Keep tapping to turn it again.",
+      "Mint means live. Dark tiles are optional.",
+      "Try to finish in as few turns as possible."
+    ]
+  },
+  "dash": {
+    "title": "Star Courier",
+    "description": "Fly a paper plane through five lanes to collect signal stars.",
+    "instructions": [
+      "Catch mint stars. Avoid red barriers.",
+      "Swipe sideways to change lanes.",
+      "Mouse and arrow keys work too.",
+      "Every hit costs one hull point.",
+      "Keep flying and meet your star quota."
+    ]
+  },
+  "relay": {
+    "title": "Undersea Relay",
+    "description": "Untangle the undersea link to the far shore.",
+    "instructions": [
+      "Link the top left to the bottom right.",
+      "Tap the wire you want to turn.",
+      "Each tap turns it 90°. Live wires glow.",
+      "Route around the two broken tiles.",
+      "Some wires can stay dark."
+    ]
+  },
+  "orbit": {
+    "title": "Star Ricochet",
+    "description": "Use three mirrors to shatter eleven crystals with light.",
+    "instructions": [
+      "Drag to aim. Release to fire.",
+      "Or aim with ← → and fire with Space.",
+      "Shots bounce off the sides and top.",
+      "Break all crystals in five shots or less."
+    ],
+    "strings": {
+      "heading": "Prism Sky",
+      "free_heading": "Shifting Skies",
+      "free_tip": "One shot clears a whole color.",
+      "hits": "Shattered",
+      "fraction": "%d / %d",
+      "ammo": "Shots left",
+      "angle": "Angle",
+      "degree": "%d°",
+      "guide": "Controls",
+      "ready": "Aim at a crystal",
+      "flying": "In flight",
+      "won": "Sky chart complete",
+      "lost": "Out of shots",
+      "points": "%d pts",
+      "return": "Tap the sky for results",
+      "retry": "Tap Restart above to retry"
+    }
+  }
+}

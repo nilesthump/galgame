@@ -1,14 +1,13 @@
 {
   "id": "deepseek_game",
-  "chapter": "休息时间照常计薪",
   "bg": "booth",
   "bgm": "deepseek",
   "lines": [
-    ["", "她把账本合上，铅笔往蝴蝶结上一别。"],
-    ["deepseek", "我来负责加餐。这个给你，想玩什么自己挑。", "base"],
-    ["hero", "你怎么突然对我这么好？"],
-    ["deepseek", "空着肚子容易算错账。还有，你已经对着同一行数字眨了八次眼睛了。", "shy"],
-    ["", "她说完才反应过来，低头去找那支根本没丢的铅笔。"]
+    [""],
+    ["deepseek", "base"],
+    ["hero"],
+    ["deepseek", "shy"],
+    [""]
   ],
   "arcade": {
     "id": "cable",

@@ -1,0 +1,248 @@
+{
+  "door": {
+    "chapter": "Prologue · The Last Shift",
+    "lines": [
+      "Through a veil of rain, the arcade's neon was still glowing. Someone had taped a little paper bag to the glass door.",
+      "“Last shift. Help yourself to a badge. Latecomers owe me a popsicle, as usual. —Auntie Zhu”",
+      "I felt around inside. One badge left, a notch out of the bottom right corner.",
+      "I'd used it to pry the cap off a soda once. Auntie Zhu laughed about it all summer.",
+      "My name had worn off ages ago. Someone had stuck on a fresh strip of paper and even tied a pen beside it with cotton string.",
+      "I set the cake on the sill, wiped the rain off the badge with my sleeve, and bent to sign my name."
+    ]
+  },
+  "door_reply": {
+    "chapter": "Prologue · The Last Shift",
+    "lines": [
+      "…{hero}.",
+      "Someone wiped a patch of mist off the inside of the glass. A pair of blue eyes crinkled into a smile.",
+      "You could read that backwards through the glass?",
+      "I knew before you picked up the pen. Who else would lug that beat-up toolbox around for so long?",
+      "I pinned the badge to my chest and picked up the cake. She pulled the door open for me.",
+      "Welcome back, {hero}. Oh, watch out for the one on the left—"
+    ]
+  },
+  "start": {
+    "chapter": "Prologue · Rain Before Closing",
+    "lines": [
+      "Friday, June 30, 11:07 p.m. Just as the tide climbed past the third stone step, a claw machine took a bite out of me.",
+      "My pant leg, to be precise. I had the toolbox in my left hand and the cake Auntie Zhu had sent in my right.",
+      "Don't pull. There's a spring in there. The more you struggle, the more excited it gets.",
+      "Would you kindly unscrew it from my life?",
+      "Five yuan. Two for staff. Former colleagues who haven't visited in a year and a half… we'll have to negotiate.",
+      "The plump, blue-haired whale girl crouched and blew into the coin slot. The metal hook sprang open.",
+      "Big Fish, you actually mastered that trick. Have you put on a little more—",
+      "Don't say it! That's emergency fuel for winter. Call me DeepSeek. I'm a certified Level Two electromechanical technician!",
+      "The chimes on the door, two shells short, finally gave me the little jingle they owed me for coming in.",
+      "The sign read “Low Tide.” Tideport's last arcade. Tomorrow this whole row of buildings would go to the seawall crew.",
+      "At midnight the power would go off for good. Auntie Zhu was out of town with her daughter, due any day. She'd mailed me the keys to close up.",
+      "Cut. Beautiful emotion in that shot. Shame about the pants. Let's go again.",
+      "Grok, don't you dare post that in the group chat.",
+      "Too late. Your Demon Queen grants every wish.",
+      "My phone buzzed five times in my pocket. Five print notifications.",
+      "It didn't go through. I intercepted it. Her phone's connected to the printer now.",
+      "Five slips of thermal paper curled out from under the counter. On each, the hook held up a pitiful scrap of my pants.",
+      "Sorry, {hero}. I thought the printer would ask first.",
+      "Yay! One each!",
+      "Gemini, take yours out of that frame first, please. That's where the business license goes.",
+      "Her cat ears drooped for a second, then perked up even higher.",
+      "So tomorrow we'll have a spare frame!",
+      "Counting GPT, who was untangling a roll of receipts with her white dragon horns, all five were here.",
+      "I'd imagined saying something quite dignified. Something that would make them laugh, then maybe tear up a little.",
+      "…I didn't bring enough forks.",
+      "A year and a half. So that's what you went to the city to study."
+    ]
+  },
+  "cake": {
+    "chapter": "Prologue · The Sixth Fork",
+    "lines": [
+      "Red and blue buttons, a multimeter and six paper plates covered the workbench. With a silver knife, Claude cut the cake as precisely as a clock face.",
+      "Four years ago, fresh from learning to program AI motor control, I'd rented half a desk from Auntie Zhu.",
+      "The five of them had come to me in their own synthetic bodies. One needed a tail fixed, another new ears. One claimed she was out to rule the world.",
+      "Correction. I came looking for a film.",
+      "You said all you remembered was a tree.",
+      "Found it, too. The tree was the second male lead.",
+      "One repair led to another, and soon all six of us were working here. They could taste the butter in the cream and argue till midnight over whose turn it was to close.",
+      "I was the only one who left early. One Monday a year and a half ago, I caught the first ferry across the bay to work as a developer.",
+      "Are you taking the 6:20 again tomorrow?",
+      "Yeah. Three-month project. I report at noon.",
+      "I tucked my folded ticket under a wrench. Claude glanced at the date and picked up the last fork.",
+      "You have two options. Who's sharing with you?"
+    ],
+    "choices": [
+      "Show off my engineering skills and split the fork in two",
+      "Get the clean folding spoon out of my toolbox"
+    ]
+  },
+  "fork": {
+    "chapter": "Prologue · The Sixth Fork",
+    "lines": [
+      "Snap. Snap, snap.",
+      "Now we have four toothpicks of assorted lengths.",
+      "Wow. Worth the ferry fare.",
+      "She balanced a dab of cream on a stubby tine and held it to my lips. The other four got their cameras ready without a word.",
+      "…Happy birthday, Auntie Zhu.",
+      "It isn't her birthday either. Mercifully, she's been spared the sight.",
+      "Says who? She's sending flowers on the livestream."
+    ]
+  },
+  "spoon": {
+    "chapter": "Prologue · The Sixth Fork",
+    "lines": [
+      "Hey! That's my name engraved on the back!",
+      "You mailed it to me last year. With a letter about a bet in the cafeteria that I'd lose it within three months.",
+      "I bet you'd keep it!",
+      "I lost. I asked you for a photo three months to the day. You never replied, so we couldn't settle it till now.",
+      "I turned the spoon over. Under that crooked little paw print was a line so faint I could barely make it out.",
+      "“Eat well.”"
+    ]
+  },
+  "coin": {
+    "chapter": "Chapter 1 · The Tomorrow Ticket",
+    "lines": [
+      "As I reached the bottom of the cake, something clinked against my plate.",
+      "A brass token with a hole in it, tied under the paper liner. And Auntie Zhu's handwriting.",
+      "“Overtime pay I owe you kids. Nobody sneaks out the back tonight.”",
+      "Last time a certain someone left, he said he was taking out the trash.",
+      "I know. I walked out with my suitcase.",
+      "We took turns sitting by the door till the garbage truck came. The driver even offered us a lift.",
+      "Five pairs of eyes pinned me to the counter. I squeezed the token till its ridges left a ring in my palm.",
+      "I'm sorry. If I'd heard you say goodbye that day, I might never have boarded.",
+      "You still owe us one, then. Recognize this?",
+      "She pulled the dust cover off a little machine at the far end.",
+      "“Tomorrow Ticket.” Handwritten under a sheet of plastic gone amber with age. My fingerprint was still there beside the last stroke.",
+      "My first arcade machine. Two people put in one token, hit the buttons together at midnight, and out came a ticket with a time and place to meet.",
+      "Only two customers ever tried it. They argued in the doorway for forty minutes over who'd keep the ticket.",
+      "Their kid comes in to buy tokens now.",
+      "One blank ticket left inside. The fan gave two feeble turns and stopped.",
+      "Do you still play a round before handing over the shift?",
+      "First place on the leaderboard is “Fix it already, {hero}.” What do you think?"
+    ],
+    "choices": [
+      "Play a round before handover, like old times",
+      "Listen for a heartbeat first"
+    ]
+  },
+  "listen": {
+    "chapter": "Chapter 1 · Echoes Underwater",
+    "lines": [
+      "I pressed my screwdriver to the casing and put my ear to the handle. Dad used to find worn bearings that way at the shipyard.",
+      "Thump. Thump. Thump-thump.",
+      "It can keep a beat?",
+      "Meow.",
+      "Cat ears appeared on the far side of the machine. She hid the offending hand behind her back and slid slowly to the right.",
+      "Caught you. Your punishment is holding this flashlight for me.",
+      "Aye, aye! Oh, don't smack it too hard. There's something tucked away at the bottom right.",
+      "Behind the back panel I found a hand crank. A crooked label beside it read “Dates Even in a Blackout.”"
+    ]
+  },
+  "cable": {
+    "chapter": "The Handover Test",
+    "lines": [
+      "Big Fish dug a staff game card out of a drawer and dusted it off on her apron.",
+      "Rules changed ages ago. Pick any game. Beat it and the repair crew will start the machine for you.",
+      "What if I don't?",
+      "Then you'll have to do it yourself, sir. Very tiring work."
+    ]
+  },
+  "cable_best": {
+    "chapter": "Special Technical Adviser",
+    "lines": [
+      "One look at my score and Big Fish sprang out of her chair.",
+      "I move that we reinstate all senior technical adviser benefits for {hero}.",
+      "Let's hear them.",
+      "One complimentary soda bottle opening. Have a drink. I'll take it from here.",
+      "She hooked a stool over with her foot and tied up her hair. Soon the rollers were feeding paper again.",
+      "Mr. Adviser, when you hand out prizes, do remember to save a bottle for the repair crew.",
+      "I popped the cap and put it within reach. Without looking up, she gave a happy little flick of an ear fin."
+    ]
+  },
+  "cable_ok": {
+    "chapter": "Chapter 1 · An Old Machine's Voice",
+    "lines": [
+      "I passed. Big Fish flipped the switch. The ticket machine cleared its throat and let out a deafening meow.",
+      "…I had a fever that year. I could barely speak. You actually kept that as the startup sound?",
+      "The first version used my voice. Three kids asked for refunds on opening day.",
+      "The rollers spun and a blue stamp rose from the machine's belly. On the metal behind it were the nicknames we'd written all those years ago.",
+      "Everyone put a dot after their name except you. The pen was running dry. You saved the last drop for my dragon's eye.",
+      "She offered me the pen. I left off the dot and gave her dragon a tiny glint in its eye."
+    ]
+  },
+  "cable_ng": {
+    "chapter": "Chapter 1 · Blackout Dates",
+    "lines": [
+      "I didn't make it. Big Fish rolled up her sleeves and took the back off for me. Something clattered inside.",
+      "Huh? Who put a window crank in here?",
+      "Big Fish lifted out a crank. It fit the hole in the side of the machine perfectly.",
+      "Me. On our first trial run, we blew the fuse for the whole arcade."
+    ]
+  },
+  "cable_skip": {
+    "chapter": "Winding Up",
+    "lines": [
+      "I slipped the staff card back into the drawer. She raised an eyebrow and pointed at a cloth pouch behind the machine.",
+      "I'd like to start it myself today. I ought to know what to do if the power goes out.",
+      "Easy enough. Flex those biceps, Mr. Engineer.",
+      "She handed me a heavy crank and turned my cuffs up twice."
+    ]
+  },
+  "handle": {
+    "chapter": "Chapter 1 · Blackout Dates",
+    "lines": [
+      "I turned the crank. Click, click. The rollers drew the blank ticket forward one notch at a time.",
+      "Slowly. Stop at the copper wire. Save the last half turn for midnight.",
+      "They all leaned in to look at the sliver of paper peeping out of the slot.",
+      "I think I just grew a flower.",
+      "Congratulations. Mechanically pollinated. Blooms daily at midnight. Two visitors only."
+    ]
+  },
+  "meet": {
+    "chapter": "Chapter 1 · After Hours",
+    "lines": [
+      "11:20. Rain flew sideways past the glass doors. The neon across the street went out, but its reflection still shimmered on the road.",
+      "One by one, the five laid their badges on the counter. Tomorrow Claude would start at the theater, Big Fish at the shipyard. The other three had places to go, too.",
+      "I picked up a screwdriver. Nothing left to fix.",
+      "For the forty minutes we have left, could you be a customer for once?",
+      "What do I do?",
+      "Pick one thing you'll still want to remember when you wake up tomorrow.",
+      "I looked down at my hand. The brass token was still there, hot from my grip.",
+      "I pulled the receipt box beside the badges out an inch. It was so full it stuck.",
+      "A folded sheet of brown paper poked out from under the lid. My handwriting.",
+      "“If anyone asks what this stuff is for, whoever's on duty, please pick one thing and tell them its story.”",
+      "That rule's still here?",
+      "Always has been. How much do you remember?",
+      "I turned it over. Half a crooked list survived on the back. The strokes I'd crossed things out with were as vigorous as ever.",
+      "By morning the whole box would have to go. I crouched by the counter."
+    ],
+    "choices": [
+      "Take a walk around the arcade",
+      "Check the roof or the workbench for whoever just slipped away",
+      "Finish the last shift for Auntie Zhu",
+      "Turn over all six badges"
+    ]
+  },
+  "inside": {
+    "chapter": "Chapter 1 · Just the Right Light",
+    "lines": [
+      "Star Courier was on the left. GPT stood on a stool, plucking paper streamers off her horns.",
+      "On the right, beside the old party speakers, Claude had kicked off her shoes to step barefoot across two rows of squares."
+    ],
+    "choices": [
+      "Free the dragon's horns and play a round for two",
+      "Sweep the marbles away and ask the lady for a dance",
+      "Look outside again"
+    ]
+  },
+  "outside": {
+    "chapter": "Chapter 1 · Almost Through the Rain",
+    "lines": [
+      "Two trails of footprints on the stairs. One on every step, the other skipping four at a time along the railing.",
+      "A remarkably convincing growl came from a stomach under the workbench."
+    ],
+    "choices": [
+      "Follow the paw prints to the cat on the roof",
+      "Follow the projector's hum to the Demon Queen",
+      "Bend down and ask Big Fish if she's still hungry",
+      "Go back inside"
+    ]
+  }
+}

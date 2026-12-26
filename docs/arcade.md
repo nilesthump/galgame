@@ -141,7 +141,9 @@ func _input(event: InputEvent) -> void:
 
 | 路径 | 用途 |
 | --- | --- |
-| `content/arcade/cabinet.json` | 全局按钮、状态和提示文案 |
+| `content/languages/<代码>/cabinet.json` | 当前语言的游戏机公共按钮、状态和规则提示 |
+| `content/languages/<代码>/games.json` | 内置卡带、随包的 `relay` 和配套示例 `orbit` 的译文 |
+| `content/languages/<代码>/ui.json` | 宿主的游戏机菜单、自由玩法简介和关卡名 |
 | `content/arcade/cable/manifest.json` | 内置接线玩法 |
 | `content/arcade/dash/manifest.json` | 内置飞行玩法 |
 | `expansions/*.zip` | Windows 游戏机自动导入的 ZIP，仅检查扩展目录这一层 |
@@ -154,7 +156,7 @@ func _input(event: InputEvent) -> void:
 
 ## 清单公用字段
 
-使用标准 JSON，键名区分大小写。请勿添加未知字段。按钮和分数提示等公共文案只需改一次 `cabinet.json`。各自的标题、简介、玩法提示都放在卡带文件内。
+使用标准 JSON，键名区分大小写。请勿添加未知字段。每张卡带的清单都要提供标题、简介和玩法提示。下表中的文字长度限制用于校验清单。
 
 | 字段 | 格式 |
 | --- | --- |
@@ -167,6 +169,12 @@ func _input(event: InputEvent) -> void:
 | `instructions` | 1～5 行操作提示，每行 1～18 字 |
 
 例如 [海底交换机](../expansions/relay/manifest.json) 同时设置 `"kind": "cable"` 和 `"freePlay": "tide"`。仍须提供有效的 `board` 和 `turns`，供剧情挑战使用。只想制作一张固定图时，复制随包清单后删掉 `freePlay`。
+
+### 语言和卡带文案
+
+在标题页或对话中打开「设置 → 语言」。下次进入游戏机或剧情挑战时，公共按钮和提示采用选中语言的 [cabinet.json](../content/languages/zh-CN/cabinet.json)。自制卡带保留清单中的标题、简介、操作说明及脚本 `strings`，无需修改宿主语言包。
+
+维护随包内容时，先保证清单本身有效，再编辑各语言包的 [games.json](../content/languages/zh-CN/games.json)。[Catalog](../src/Arcade/Catalog.cs) 校验清单后按 ID 应用译文。外部目录中只对采用 `cable` 和 `freePlay: tide` 的 `relay`、以及 `strings` 键集合匹配的 `orbit` 脚本应用配套翻译。译文不会改变关卡或评分。翻译脚本提示时保留 `%d` 等格式参数，详见[编写语言包](../README.md#编写语言包)。
 
 ### cable · 接线
 
