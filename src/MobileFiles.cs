@@ -56,46 +56,63 @@ public partial class Main
         };
         _surface.AddChild(picker);
         picker.Canceled += picker.QueueFree;
-        picker.FileSelected += path => { picker.QueueFree(); InstallCartridge(path); };
+        picker.FileSelected += async path => { picker.QueueFree(); await InstallCartridge(path); };
         picker.PopupFileDialog();
     }
 
-    private async void InstallCartridge(string uri)
+    private string ImportRoot => _mobileExpansions ?? Path.Combine(_root, "expansions");
+
+    private async Task InstallCartridge(string uri)
     {
         if (_importing || _page != Page.Arcade) return;
+        if (!IsMobileLayout) uri = Path.GetFullPath(uri);
         _importing = true;
         try
         {
-            _mobileExpansions ??= ProjectSettings.GlobalizePath("user://expansions");
+            string target = ImportRoot;
             var installed = Scan().Select(c => c.Id).ToArray();
+            bool desktop = !IsMobileLayout;
             Message(T("importReading"));
             var cart = await Task.Run(() => {
+                if (desktop)
+                {
+                    using var file = File.OpenRead(uri);
+                    return MobileFiles.Import(target, file, installed);
+                }
                 using var archive = new MemoryStream();
                 CopyDocument(uri, archive, MobileFiles.MaxZipBytes);
                 archive.Position = 0;
-                return MobileFiles.Import(_mobileExpansions, archive, installed);
+                return MobileFiles.Import(target, archive, installed);
             });
+            _importing = false;
             if (!IsInstanceValid(this) || !IsInsideTree() || _page != Page.Arcade) return;
+            _rejectedImports.Remove(uri);
             if (cart == null) { Message(T("importDuplicate")); return; }
-            ArcadeMenu(Scan().FindIndex(c => c.Id == cart.Id) / MobileGamesPerPage);
+            ArcadeMenu(Scan().FindIndex(c => c.Id == cart.Id) / GamesPerPage);
             Message(F("importDone", cart.Title));
         }
         catch (Exception ex)
         {
+            _importing = false;
             GD.PushWarning(ex.Message);
-            if (IsInstanceValid(this) && IsInsideTree() && _page == Page.Arcade) Message(T("importError"));
+            if (!IsInstanceValid(this) || !IsInsideTree() || _page != Page.Arcade) return;
+            if (!IsMobileLayout)
+            {
+                _rejectedImports.Add(uri);
+                ShowArcade(_bank, uri);
+            }
+            Message(T("importError"));
         }
-        finally { _importing = false; }
     }
 
-    private bool CanRemoveCartridge(Cartridge cart) => MobileFiles.CanRemove(_mobileExpansions, cart);
+    private bool CanRemoveCartridge(Cartridge cart) => MobileFiles.CanRemove(ImportRoot, cart);
 
     private void RemoveCartridge(Cartridge cart)
     {
         if (_importing || !CanRemoveCartridge(cart)) return;
         Confirm(F("importRemoveConfirm", cart.Title), () => {
             bool removed = false;
-            try { MobileFiles.Remove(_mobileExpansions, cart); removed = true; }
+            try { MobileFiles.Remove(ImportRoot, cart); removed = true; }
             catch (Exception ex) { GD.PushWarning(ex.Message); }
             ArcadeMenu(_bank);
             Message(removed ? T("importRemoved") : T("importRemoveFailed"));

@@ -92,7 +92,7 @@ sequenceDiagram
     end
 ```
 
-**发现。** `Catalog.Scan` 先读 [cabinet.json](../content/arcade/cabinet.json)，再依次检查 `content/arcade/` 和 `expansions/` 的直接子目录。每组按目录名排序，先通过校验的同名 ID 优先。单份清单错误会告警并跳过，公共文案校验失败则返回空列表。扫描脚本卡带时只检查清单和入口文件信息。
+**发现与导入**　[系统选择器](../src/MobileFiles.cs)和 Windows 手动放包共用 [ZIP 导入器](../src/Core/MobileFiles.cs)。[Catalog.Scan](../src/Arcade/Catalog.cs) 读取公共文案，再检查内置、随包和用户卡带。先通过校验的 ID 优先。Windows 游戏机还扫描 `expansions/*.zip`。安装前先在临时目录检查清单与入口，保留原包。异常路径单独回传给[游戏机](../src/Menus.cs)绘制红叉卡片，不参与启动、成绩或剧情换卡。脚本只有在玩家确认后才会编译执行。启动失败会将该卡标记为不可用，重新扫描可重试。
 
 **启动。** `kind` 决定执行方式，`External` 表示目录来源。因此 [relay](../expansions/relay/manifest.json) 虽在扩展目录，仍使用 A 的接线引擎。B 的 [orbit](../expansions/orbit/manifest.json) 自带[玩法脚本](../expansions/orbit/main.gd)，仅在玩家确认后由宿主读入。
 

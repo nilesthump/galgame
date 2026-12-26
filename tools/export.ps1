@@ -114,11 +114,9 @@ try {
         $packages += 'AfterHours-orbit.zip'
         $pluginZip = "$stage/AfterHours-orbit.zip"
         [IO.Compression.ZipFile]::CreateFromDirectory("$stage/plugin", $pluginZip)
-        [IO.Compression.ZipFile]::ExtractToDirectory($pluginZip, "$stage/unpacked")
-        $plugin = Join-Path $stage 'unpacked/expansions/orbit'
         $sequence = Join-Path $root 'tests/orbit.json'
         if (Test-Path -LiteralPath "$out/expansions/orbit") { throw 'Sample plugin present before plugin check.' }
-        Invoke-GameProcess $exe 'plugin' @('--', '--plugin-check', $plugin, $sequence) 90
+        Invoke-GameProcess $exe 'plugin' @('--', '--plugin-check', $pluginZip, $sequence) 90
         if (Test-Path -LiteralPath "$out/expansions/orbit") { throw 'Sample plugin not removed.' }
     }
     foreach ($file in $before) {

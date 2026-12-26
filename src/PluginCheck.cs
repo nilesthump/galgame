@@ -16,7 +16,6 @@ public partial class Main
     // all live outside the host. Use a fresh, disposable installation with isolated saves.
     private async void CheckPlugin(string source, string sequence)
     {
-        string installed = null;
         try
         {
             var replay = Book.Read<Replay>(sequence);
@@ -47,12 +46,34 @@ public partial class Main
             var before = Scan();
             Check(before.All(c => c.Id != replay.Id) && before.Count(c => !c.External) >= 2,
                 $"Before installation: {string.Join(", ",before.Select(c => c.Id))}");
-            installed = Directory.CreateDirectory(Path.Combine(_root, "expansions", Guid.NewGuid().ToString("N"))).FullName;
-            foreach (var file in Directory.EnumerateFiles(source))
-                File.Copy(file, Path.Combine(installed,Path.GetFileName(file)));
+            var plus = _surface.GetNode<Button>("ImportCartridge");
+            Check(plus.Size == _surface.GetNode<Button>("Play_" + before.First().Id).Size, "Equal import tile");
+            // Use the same handler as the native picker after selecting a path.
+            string bad = Path.Combine(_root, Guid.NewGuid().ToString("N") + ".zip");
+            string manual = Path.Combine(_root, "expansions", Path.GetFileName(bad));
+            try
+            {
+                File.WriteAllText(bad, "invalid cartridge");
+                await InstallCartridge(bad);
+                void CheckUnavailable()
+                {
+                    var tile = _surface.GetChildren().OfType<Button>().Single(b => b.Name.ToString().StartsWith("Unavailable_"));
+                    tile.EmitSignal(BaseButton.SignalName.Pressed);
+                    Check(_page == Page.Arcade && _plugin == null && _cabinet == null &&
+                        _surface.GetChildren().OfType<Label>().Any(l => l.Text == T("unavailable")) &&
+                        Scan().Select(c => c.Id).SequenceEqual(before.Select(c => c.Id)), "Bad ZIP isolated and clickable");
+                }
+                CheckUnavailable();
+                File.Move(bad, manual);
+                Click("reload");
+                CheckUnavailable();
+            }
+            finally { File.Delete(bad); File.Delete(manual); }
             Click("reload");
+            await InstallCartridge(source);
             await Wait(2);
             var cart = Scan().Single(c => c.Id == replay.Id && c.Kind == "gdscript");
+            string installed = cart.Folder;
             Check(_surface.GetChildren().OfType<Label>().Any(l => l.Text == cart.Title) && _plugin == null,
                 $"Rescan discovered {cart.Id}, no script started");
             void Launch() => _surface.GetNode<Button>("Play_" + cart.Id).EmitSignal(BaseButton.SignalName.Pressed);
@@ -125,8 +146,25 @@ public partial class Main
             Check(_cue==_run.Current.Bgm && _run.At==new Position(scene.Arcade.Skip), "Load with music");
             Home();
             ArcadeMenu();
-            Directory.Delete(installed, true);
-            installed = null;
+            RemoveCartridge(cart);
+            Click("confirm");
+            Check(!Directory.Exists(installed), "Removed only the imported card");
+            // Drop the untouched ZIP beside other cards, as in File Explorer.
+            string dropped = Path.Combine(_root, "expansions", Guid.NewGuid().ToString("N") + ".zip");
+            File.Copy(source, dropped);
+            try
+            {
+                Click("reload");
+                var fromDisk = Scan().Single(c => c.Id == replay.Id);
+                Check(File.Exists(dropped) && _plugin == null, "Dropped ZIP installed without execution");
+                Click("reload");
+                Check(!_surface.GetChildren().OfType<Button>().Any(b => b.Name.ToString().StartsWith("Unavailable_")),
+                    "Rescan did not duplicate a valid ZIP");
+                RemoveCartridge(fromDisk);
+                Click("confirm");
+                Check(File.Exists(dropped) && !Directory.Exists(fromDisk.Folder), "Retained original ZIP after removal");
+            }
+            finally { File.Delete(dropped); }
             Click("reload");
             Check(Scan().Select(c => c.Id).SequenceEqual(before.Select(c => c.Id)),
                 "Removal restored original catalog");
@@ -137,10 +175,6 @@ public partial class Main
         {
             GD.PushError(ex.ToString());
             GetTree().Quit(1);
-        }
-        finally
-        {
-            if (installed != null) Directory.Delete(installed, true);
         }
     }
 }

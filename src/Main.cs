@@ -86,8 +86,16 @@ public partial class Main : Control
         }
     }
 
-    private List<Cartridge> Scan(Action<string> warning = null) =>
-        Catalog.Scan(_root, warning ?? (e => GD.PushWarning(e)), _mobileExpansions);
+    private List<Cartridge> Scan(Action<string> warning = null, Action<string> unavailable = null, bool importZips = false)
+    {
+        var carts = Catalog.Scan(_root, warning ?? (e => GD.PushWarning(e)), _mobileExpansions, unavailable, importZips);
+        carts.RemoveAll(cart => {
+            if (!_failedPlugins.Contains(cart.Folder)) return false;
+            unavailable?.Invoke(cart.Folder);
+            return true;
+        });
+        return carts;
+    }
 
     private void Smoke()
     {

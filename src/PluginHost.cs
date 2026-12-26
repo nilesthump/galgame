@@ -80,6 +80,7 @@ public partial class Main
     {
         GD.PushWarning($"{cart.Id}: {ex.Message}");
         ClearPlugin();
+        _failedPlugins.Add(cart.Folder);
         BackToChallenge(fromStory);
         Message(T("pluginError"));
     }

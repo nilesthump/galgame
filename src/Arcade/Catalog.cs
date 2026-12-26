@@ -1,4 +1,5 @@
 #nullable enable
+using AfterHours.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -80,11 +81,16 @@ public static class Catalog
     }
 
     private static bool Invalid(Exception ex) =>
-        ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException;
+        ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException
+            or NotSupportedException or ArgumentException or OverflowException;
 
     internal static Cartridge ReadCartridge(string folder, bool external)
     {
-        var c = Read<Cartridge>(Path.Combine(folder, "manifest.json"));
+        string manifest = Path.Combine(folder, "manifest.json");
+        if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0 ||
+            (File.GetAttributes(manifest) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException(nameof(manifest));
+        var c = Read<Cartridge>(manifest);
         c.External = external;
         c.Folder = Path.GetFullPath(folder);
         if (c.Format != 1 || string.IsNullOrEmpty(c.Id) ||
@@ -106,10 +112,12 @@ public static class Catalog
         return c;
     }
 
-    public static List<Cartridge> Scan(string gameRoot, Action<string> onWarning, string? userExpansions = null)
+    public static List<Cartridge> Scan(string gameRoot, Action<string> onWarning, string? userExpansions = null,
+        Action<string>? onUnavailable = null, bool importZips = false)
     {
         var carts = new List<Cartridge>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        gameRoot = Path.GetFullPath(gameRoot);
         var builtins = Path.Combine(gameRoot, "content", "arcade");
         var uiPath = Path.Combine(builtins, "cabinet.json");
         Dictionary<string,string> labels;
@@ -128,25 +136,61 @@ public static class Catalog
             return carts;
         }
 
-        foreach (var dir in new[] { builtins, Path.Combine(gameRoot, "expansions"), userExpansions })
+        void Reject(string source, Exception error)
+        {
+            onWarning?.Invoke(source + " · " + error.Message);
+            onUnavailable?.Invoke(source);
+        }
+
+        void Add(Cartridge cart)
+        {
+            if (!seen.Add(cart.Id)) throw new InvalidDataException(nameof(Cartridge.Id));
+            cart.Labels = labels;
+            carts.Add(cart);
+        }
+
+        var bundled = Path.Combine(gameRoot, "expansions");
+        foreach (var dir in new[] { builtins, bundled, userExpansions })
         {
             if (!Directory.Exists(dir)) continue;
             string[] folders;
             try { folders = Directory.GetDirectories(dir); }
             catch (Exception ex) when (Invalid(ex)) { onWarning?.Invoke(ex.Message); continue; }
             Array.Sort(folders, StringComparer.Ordinal);
+            var imported = new HashSet<string>(StringComparer.Ordinal);
             foreach (var folder in folders)
             {
-                var path = Path.Combine(folder, "manifest.json");
-                if (!File.Exists(path)) continue;
+                if (MobileFiles.IsStaging(folder)) continue;
                 try
                 {
-                    var c = ReadCartridge(folder, dir != builtins);
-                    if (!seen.Add(c.Id)) throw new InvalidDataException(nameof(Cartridge.Id));
-                    c.Labels = labels;
-                    carts.Add(c);
+                    if (importZips && dir == bundled && MobileFiles.ImportDigest(folder) is string digest) imported.Add(digest);
+                    Add(ReadCartridge(folder, dir != builtins));
                 }
-                catch (Exception ex) when (Invalid(ex)) { onWarning?.Invoke(path + " · " + ex.Message); }
+                catch (Exception ex) when (Invalid(ex)) { Reject(folder, ex); }
+            }
+
+            // Only the desktop arcade opts into installing drop-in ZIPs. Story queries,
+            // ordinary tests and package checks remain read-only.
+            if (!importZips || dir != bundled) continue;
+            string[] files;
+            try { files = Directory.GetFiles(dir); }
+            catch (Exception ex) when (Invalid(ex)) { onWarning?.Invoke(ex.Message); continue; }
+            foreach (var file in files.Order(StringComparer.Ordinal))
+            {
+                if (!file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
+                try
+                {
+                    if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
+                        throw new InvalidDataException(nameof(file));
+                    using var stream = File.OpenRead(file);
+                    string digest = MobileFiles.ZipDigest(stream);
+                    if (imported.Contains(digest) || MobileFiles.IsRemoved(dir, digest)) continue;
+                    var cart = MobileFiles.Import(dir, stream, seen);
+                    if (cart == null) throw new InvalidDataException(nameof(Cartridge.Id));
+                    Add(cart);
+                    imported.Add(digest);
+                }
+                catch (Exception ex) when (Invalid(ex)) { Reject(file, ex); }
             }
         }
         return carts;

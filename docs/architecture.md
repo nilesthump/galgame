@@ -34,10 +34,34 @@ flowchart TD
 | `AfterHours.exe`、`AfterHours.pck`、`data_AfterHours_windows_x86_64/` | Godot 启动器、场景与 .NET 运行库，含 `AfterHours.dll` | 修改 C#、主场景或引擎配置后，重新导出成套程序 |
 | [content/ui.json](../content/ui.json)、[content/story/](../content/story) | 标题与控件文案、说话人、曲名、分章剧本 | 启动时读取。只改外置数据可重启验证 |
 | [assets/](../assets) | WebP 图片、Ogg Vorbis 音乐、Ogg Theora 视频 | 启动时加载音乐，图片按需缓存，视频按文件播放。替换后重启可避免混用新旧素材 |
-| [content/arcade/](../content/arcade)、[expansions/](../expansions) | 内置卡带、公共文案、外部关卡与脚本 | 进入游戏机或挑战页时扫描，游戏机支持重新扫描。脚本在确认启动后读取 |
+| [content/arcade/](../content/arcade)、[expansions/](../expansions) | 内置卡带、公共文案、外部关卡与脚本 | 游戏机和挑战页读取可用目录。Windows 进入游戏机或手动重扫时还尝试安装 ZIP。脚本只在确认启动后执行 |
 | `user://saves/` | 用户进度、跨周目解锁与设置 | 随读写生效，升级时保留 |
 
 在编辑器里，根目录由 `res://` 转为本地路径。Windows 导出后，[Main._Ready](../src/Main.cs) 以可执行文件所在目录为根，启动游戏时的工作目录不会改变查找位置。Windows 默认存档位于 `%APPDATA%/Godot/app_userdata/AfterHours/saves/`。修改 [project.godot](../project.godot) 的项目名之前，要安排旧存档目录迁移。
+
+### Windows 卡带导入与发现
+
+[游戏机](../src/Menus.cs) 在 Windows 和 Android 上都提供与游戏卡片等大的「＋ 导入卡带」。[文件选择器](../src/MobileFiles.cs) 将选中的 ZIP 交给[导入器](../src/Core/MobileFiles.cs)。Windows 还允许玩家直接管理程序旁的 `expansions/` 目录。
+
+```mermaid
+flowchart TD
+    Picker["＋ 选择 ZIP"] --> Check{"暂存解包并校验"}
+    Scan["进入游戏机或重新扫描"] --> Zip["检查 expansions/*.zip"]
+    Zip --> Check
+    Check -->|有效且未安装| Install["移动到扩展目录"]
+    Scan --> Folder["保留原有卡带目录"]
+    Folder --> Index{"读取清单和入口文件信息"}
+    Install --> Index
+    Check -->|损坏| Bad["不可用卡片"]
+    Index -->|无效| Bad
+    Index -->|有效| List["可用卡带"]
+    List --> A["内置规则或数据关卡"]
+    List -->|确认来源| B["载入独立玩法脚本"]
+```
+
+1. **安装。** 每个 ZIP 只允许一张卡带。校验通过后将暂存目录移动到 `expansions/<id>/`，不覆盖已有 ID。Windows 会保留源 ZIP。通过菜单移除自动导入的卡带后，后续扫描跳过相同摘要的原包，玩家仍可用「＋」主动装回。手动放入的已解压目录由玩家自行管理。
+2. **发现。** [Catalog](../src/Arcade/Catalog.cs) 读取目录，游戏机为损坏的 ZIP 或目录单独显示不可用卡片。点它只提示「该游戏暂不可用」，不会启动或结算。选择器导入失败产生的临时卡片在重扫时清除，留在 `expansions/` 的错误项则会再次检出。剧情只接收可用卡带。
+3. **执行。** 导入和扫描只校验格式，无法证明脚本安全。玩家确认信任来源后，[PluginHost](../src/PluginHost.cs) 才加载 GDScript 并检查入口签名。脚本与宿主共享进程权限，没有沙箱。包结构、移除和异常恢复见[卡带指南](arcade.md)。
 
 ### Android 平台适配
 
@@ -48,7 +72,7 @@ flowchart TD
 | `res://bootstrap/base.zip`、`base.sha256` | 随包只读内容和摘要。相同版本号重打包也能按内容区别更新 |
 | `user://base/<摘要>/` | 可复用的基础内容。首次或摘要变化时在 `base/staging/` 校验解包，完成后再切换目录 |
 | `user://expansions/<id>/` | 独立导入的用户卡带。基础内容更新不触碰此目录和 `user://saves/` |
-| `user://import-staging/` | [导入器](../src/Core/MobileFiles.cs) 在扫描目录外检查单卡 ZIP，通过后才移动到扩展目录 |
+| `user://expansions/.afterhours-stage-<令牌>/` | [导入器](../src/Core/MobileFiles.cs) 在扫描器忽略的临时目录校验 ZIP，通过后改名为卡带 ID。Windows 在程序的 `expansions/` 下执行同样的操作 |
 
 [移动端布局](../src/MobileLayout.cs) 将 1600 × 900 交互画布等比放入安全区，背景延伸至视口边缘。[游戏机](../src/Menus.cs) 的「＋」打开原生文件选择器，Godot `FileAccess` 读取系统返回的 URI。[Catalog](../src/Arcade/Catalog.cs) 依次扫描内置卡带、随包扩展、用户卡带。启动脚本仍需确认来源，A、B 共用下方的结算路径。
 
@@ -90,7 +114,8 @@ flowchart TD
 | 改对白立绘 | [动作表](characters.md#对话立绘)、[StageAt](../src/Core/Book.cs)、[DrawScene](../src/Dialogue.cs) | 普通对话、隐藏界面与存档预览共用演出状态。检查定格切换、读档回退和透明通道 |
 | 新增胜负演出或替换音乐 | [结算](../src/Dialogue.cs)、[视频](../src/Movies.cs)、[配乐](../src/Music.cs) | 同一视频的曲目一致，跳过挑战与中断视频分别验证。按[角色设定](characters.md)检查镜头 |
 | 复用已有规则制作新关卡 | [relay 数据卡带](../expansions/relay/manifest.json) | 清单只含数据，通过现有规则验证 |
-| 增加独立玩法 | [orbit 脚本卡带](../expansions/orbit)、[接口约定](arcade.md) | 只需部署到扩展目录，重新扫描即可启动。剧情只依赖结算结果 |
+| 增加独立玩法 | [orbit 脚本卡带](../expansions/orbit)、[接口约定](arcade.md) | 用「＋」导入单卡 ZIP，或在 Windows 直接部署目录。剧情只依赖结算结果 |
+| 修改导入和扫描 | [导入器](../src/Core/MobileFiles.cs)、[Catalog](../src/Arcade/Catalog.cs)、[游戏机](../src/Menus.cs) | 测试选择器取消、有效与损坏 ZIP 混放、重复 ID、移除后重扫、重新导入及手动目录保留 |
 | 修改内置玩法或脚本接口 | [Arcade](../src/Arcade)、[PluginHost](../src/PluginHost.cs) | 同时验证内置、数据关卡、独立插件和未安装插件的情形 |
 
 ## 交付前如何验证

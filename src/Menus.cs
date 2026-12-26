@@ -9,7 +9,7 @@ namespace AfterHours;
 
 public partial class Main
 {
-    private const int MobileGamesPerPage = 5;
+    private const int GamesPerPage = 5;
     private int _bank;
 
     private void Menu(Page page,string heading,Action back)
@@ -41,46 +41,36 @@ public partial class Main
         Btn(T("following"),1340,775,160,59,page<count-1?()=>change(page+1):null);
     }
 
-    private void ArcadeMenu(int bank=0)
+    private readonly HashSet<string> _rejectedImports = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _failedPlugins = new(StringComparer.OrdinalIgnoreCase);
+
+    private void ReloadArcade()
+    {
+        if (_importing) return;
+        _rejectedImports.Clear();
+        _failedPlugins.Clear();
+        ArcadeMenu(_bank);
+    }
+
+    private void ArcadeMenu(int bank=0) => ShowArcade(bank);
+
+    private void ShowArcade(int bank, string focusError = null)
     {
         Cue("arcade");
         Menu(Page.Arcade,T("arcade"),Home);
-        int errors=0;
-        var games=Scan(e=>{ GD.PushWarning(e); errors++; });
-        if (IsMobileLayout)
-        {
-            MobileArcade(games, bank, errors);
-            return;
-        }
-        int count=Math.Max(1,(games.Count+3)/4);
-        _bank=Math.Clamp(bank,0,count-1);
-        Text(T("playing"),311,55,525,62,18,Mint);
-        Btn(T("reload"),1063,53,215,64,()=>ArcadeMenu(_bank));
-        int i=0;
-        foreach(var c in games.Skip(4*_bank).Take(4))
-        {
-            int x=90+i%2*725,y=185+i/2*275;
-            i++;
-            var accent=c.External?Gold:Mint;
-            Box(x,y,694,246,Glass,Edge,16);
-            Box(x+26,y+22,9,24,accent);
-            Text(c.Kind=="gdscript" ? T("plugin") : T(c.External?"extra":"builtin"),x+48,y+15,215,34,18,accent);
-            Text(F("best",_profile.Best.GetValueOrDefault(c.Id)),x+415,y+14,238,38,19,Dim,true);
-            Text(c.Title,x+29,y+58,634,52,31,Ivory,bold:true);
-            Text(c.Description,x+29,y+110,634,48,19,Dim,wrap:true);
-            Btn(T("run"),x+29,y+170,632,55,()=>StartCabinet(c,false),size:22).Name = "Play_" + c.Id;
-        }
-        Text(errors==0?T("library"):F("warn",errors),90,775,810,55,20,errors==0?Dim:Gold,wrap:true);
-        Pager(_bank,count,ArcadeMenu);
-    }
-
-    private void MobileArcade(List<Cartridge> games, int bank, int errors)
-    {
+        int errors = 0;
+        var unavailable = new HashSet<string>(_rejectedImports, StringComparer.OrdinalIgnoreCase);
+        var games = Scan(e => { GD.PushWarning(e); errors++; }, path => unavailable.Add(path),
+            importZips: !IsMobileLayout && !_importing);
+        if (!IsMobileLayout) Text(T("playing"),311,55,525,62,18,Mint);
         // Leave one of six identical hit targets for importing, even on full pages.
-        const int slots = MobileGamesPerPage, width = 456, height = 260;
-        int pages = Math.Max(1, (games.Count + slots - 1) / slots);
+        const int slots = GamesPerPage, width = 456, height = 260;
+        var blocked = unavailable.OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToList();
+        int pages = Math.Max(1, (games.Count + blocked.Count + slots - 1) / slots);
+        int rejected = focusError == null ? -1 : blocked.IndexOf(focusError);
+        if (rejected >= 0) bank = (games.Count + rejected) / slots;
         _bank = Math.Clamp(bank, 0, pages - 1);
-        Btn(T("reload"), 1063, 53, 215, 64, () => ArcadeMenu(_bank));
+        Btn(T("reload"), 1063, 53, 215, 64, ReloadArcade);
         int i = 0;
         (int, int) Tile(int n) => (90 + n % 3 * 483, 175 + n / 3 * 282);
         foreach (var cart in games.Skip(slots * _bank).Take(slots))
@@ -100,15 +90,32 @@ public partial class Main
             if (CanRemoveCartridge(cart))
                 Btn(T("importRemove"), x + 306, y + 180, 133, 68, () => RemoveCartridge(cart));
         }
+        foreach (string source in blocked.Skip(Math.Max(0, slots * _bank - games.Count)).Take(slots - i))
+        {
+            var (x, y) = Tile(i++);
+            string name = System.IO.Path.GetFileName(source);
+            var card = Btn("", x, y, width, height, () => Message(T("unavailable")));
+            card.Name = "Unavailable_" + i;
+            card.AccessibilityName = name + " " + T("unavailable");
+            card.TooltipText = name;
+            TileIcon("ui/unavailable", x, y);
+            var label = Text(name, x + 20, y + 156, width - 40, 60, 27, Dim, true);
+            label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        }
         var (left, top) = Tile(i);
         var add = Btn("", left, top, width, height, ImportCartridge);
         add.Name = "ImportCartridge";
         add.AccessibilityName = T("mobileImport");
-        var icon = Picture("ui/import", left + width / 2 - 76, top + 23, 152, 136);
-        icon.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+        TileIcon("ui/import", left, top);
         Text(T("mobileImport"), left, top + 156, width, 60, 31, Ivory, true);
-        Text(errors == 0 ? T("mobileLibrary") : F("warn", errors), 90, 770, 830, 72, 25,
-             errors == 0 ? Dim : Gold, wrap:true);
+        void TileIcon(string asset, int x, int y)
+        {
+            var icon = Picture(asset, x + width / 2 - 76, y + 23, 152, 136);
+            icon.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+        }
+        string hint = blocked.Count > 0 ? F("unavailableCount", blocked.Count)
+            : errors > 0 ? F("warn", errors) : T(IsMobileLayout ? "mobileLibrary" : "library");
+        Text(hint, 90, 770, 830, 72, 25, errors == 0 && blocked.Count == 0 ? Dim : Gold, wrap:true);
         if (pages > 1) Pager(_bank, pages, ArcadeMenu);
     }
 

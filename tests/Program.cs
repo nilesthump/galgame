@@ -572,4 +572,71 @@ void CheckMobileFiles()
         Require(failed && Scan().Count == 1 && !File.Exists(Path.Combine(user,"outside")), "invalid ZIP leaked into catalog");
     }
     Console.WriteLine("Mobile: offline cache, failed update, import, duplicate rejection, removal, unsafe ZIP");
+
+    string desktop = Directory.CreateDirectory(Path.Combine(dir, "expansions")).FullName;
+    var unavailable = new List<string>();
+    List<Cartridge> Arcade(params string[] expected)
+    {
+        unavailable.Clear();
+        var warnings = new List<string>();
+        var list = Catalog.Scan(dir, warnings.Add, onUnavailable: unavailable.Add, importZips: true);
+        Require(unavailable.Order().SequenceEqual(expected.Order()) && warnings.Count == expected.Length,
+            "Unavailable cards: " + string.Join(", ", warnings));
+        Require(list[0].Id == "cable" && !list[0].External, "missing built-in");
+        return list.Skip(1).ToList();
+    }
+    string untouched = Directory.CreateDirectory(Path.Combine(dir, "import-staging")).FullName;
+    File.WriteAllText(Path.Combine(untouched, "keep"), "user content");
+    using var sample = Zip(("expansions/probe/manifest.json",manifest),("expansions/probe/play.gd","extends Control"),
+        ("expansions/probe/data/level.json","{}"));
+    string dropped = Path.Combine(desktop, "first.ZIP");
+    string broken = Path.Combine(desktop, "bad.zip");
+    string folder = Directory.CreateDirectory(Path.Combine(desktop, "broken")).FullName;
+    File.WriteAllText(broken, "bad");
+    File.WriteAllBytes(dropped, sample.ToArray());
+    Require(!Catalog.Scan(dir, _=>{}).Any(c=>c.Id == "probe"), "read-only scan installed ZIP");
+    var installed = Arcade(folder,broken).Single();
+    Require(installed.ReadScript() == "extends Control" && MobileFiles.CanRemove(desktop + "/", installed)
+        && File.ReadAllText(Path.Combine(untouched,"keep")) == "user content", "desktop install");
+    File.WriteAllText(Path.Combine(folder, "manifest.json"), "{");
+    Require(Arcade(folder,broken).Count == 1 && File.ReadAllBytes(dropped).SequenceEqual(sample.ToArray()),
+        "rescan must ignore installed ZIP and retain user files");
+    using var sameId = Zip(("manifest.json",manifest),("play.gd","different"));
+    string other = Path.Combine(desktop, "second.zip");
+    File.WriteAllBytes(other, sameId.ToArray());
+    Require(Arcade(folder,broken,other).Single().ReadScript() == "extends Control", "duplicate ID replaced original");
+    File.Delete(other);
+    File.Delete(broken);
+    Directory.Delete(folder,true);
+    File.WriteAllText(Path.Combine(installed.Folder,"keep"),"user file");
+    failed = false;
+    try { MobileFiles.Remove(desktop, installed); } catch (InvalidDataException) { failed=true; }
+    Require(failed && File.Exists(Path.Combine(installed.Folder,"keep")) && Arcade().Single().Id == installed.Id,
+        "remove must reject modified directory");
+    File.Delete(Path.Combine(installed.Folder,"keep"));
+    string moved = Path.Combine(dir,"preserved");
+    Directory.Move(installed.Folder,moved);
+    Directory.CreateDirectory(installed.Folder);
+    File.Copy(Path.Combine(moved,".afterhours-import"),Path.Combine(installed.Folder,".afterhours-import"));
+    File.WriteAllText(Path.Combine(installed.Folder,"save.json"),"external data");
+    failed = false;
+    try { MobileFiles.Remove(desktop, installed); } catch (InvalidDataException) { failed=true; }
+    Require(failed && File.Exists(Path.Combine(installed.Folder,"save.json")), "remove followed a swapped directory");
+    Directory.Move(installed.Folder,Path.Combine(dir,"player-data"));
+    Directory.Move(moved, installed.Folder);
+    MobileFiles.Remove(desktop, installed);
+    Require(File.Exists(dropped) && Arcade().Count == 0, "removed card reinstalled from retained ZIP");
+    sample.Position = 0;
+    Require(MobileFiles.Import(desktop, sample, ["cable"]) != null && Arcade().Count == 1,
+        "explicit picker reimport");
+    MobileFiles.Remove(desktop,Arcade().Single());
+    File.WriteAllBytes(dropped,sameId.ToArray());
+    Require(Arcade().Single().ReadScript() == "different", "changed ZIP ignored");
+    MobileFiles.Remove(desktop,Arcade().Single());
+    string manual = Directory.CreateDirectory(Path.Combine(desktop, "relay")).FullName;
+    File.WriteAllText(Path.Combine(manual, "manifest.json"), manifest.Replace("probe","relay"));
+    File.WriteAllText(Path.Combine(manual,"play.gd"),"extends Control");
+    File.WriteAllText(Path.Combine(manual,".afterhours-import"),Guid.NewGuid().ToString("N"));
+    Require(!MobileFiles.CanRemove(desktop, Arcade().Single()), "manual folder with fake marker is removable");
+    Console.WriteLine("Windows: drop-in ZIP, rescan, bad cards, duplicate ID, removal, picker reimport, manual folder");
 }
