@@ -3,6 +3,7 @@
   "chapter": "我也骗了你",
   "bg": "hall",
   "bgm": "rain",
+  "important": true,
   "lines": [
     ["hero", "那把伞，你后来买了吗？"],
     ["claude", "买了。", "calm"],

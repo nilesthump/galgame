@@ -3,6 +3,7 @@
   "chapter": "两人份的失物招领",
   "bg": "roof",
   "bgm": "dawn",
+  "important": true,
   "lines": [
     ["", "她笑得眼泪都蹭上了我的衣服。我吸吸鼻子，干脆借她的袖子擦了一把。"],
     ["gemini", "你有自己的袖子！", "surprise"],

@@ -3,6 +3,7 @@
   "chapter": "对方仍在输入",
   "bg": "roof",
   "bgm": "memory",
+  "important": true,
   "lines": [
     ["hero", "我不抢你这句。你刚才还想说什么，都发给我吧。"],
     ["", "她立刻把手机往胸前一扣。"],

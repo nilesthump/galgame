@@ -2,7 +2,7 @@
 
 ## 安装《星轨弹射》
 
-1. 从 [v2026.12.0 的附件](https://github.com/nilesthump/galgame/releases/tag/v2026.12.0) 下载 `AfterHours-v2026.12.0-orbit.zip`。保持压缩包原样。
+1. 从 [v2026.12.1 的附件](https://github.com/nilesthump/galgame/releases/tag/v2026.12.1) 下载 `AfterHours-v2026.12.1-orbit.zip`。保持压缩包原样。
 2. 在 Windows 或 Android 上打开「游戏机」，点与其他卡片等大的「＋ 导入卡带」。用系统文件选择器选中刚下载的 ZIP。校验通过后，宿主自动解压并刷新列表。
 3. 点《星轨弹射》，确认信任来源后开始挑战。拖动星图瞄准，松开发射，五发内击碎全部星晶。点星图结算。键盘也可用左右键瞄准、空格发射、回车结算。
 4. 退出本局后，点已导入卡带上的「移除」并确认。更新同一 ID 时先移除旧版，再用「＋」导入新版。最高分按 ID 保留。

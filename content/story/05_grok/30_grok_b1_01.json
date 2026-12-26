@@ -3,6 +3,7 @@
   "chapter": "本人到场领取",
   "bg": "roof",
   "bgm": "memory",
+  "important": true,
   "lines": [
     ["", "我生怕她反悔，赶紧往那行字上一按。"],
     ["grok", "干什么？你这是非法拘禁。", "surprise"],

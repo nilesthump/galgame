@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="AfterHours"
-config/version="v2026.12.0"
+config/version="v2026.12.1"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 config/icon="res://icon.png"

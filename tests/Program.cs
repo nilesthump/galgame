@@ -25,6 +25,7 @@ try
     CheckMusic(book,ui);
     CheckStanding(book);
     CheckName(book);
+    CheckPlayback(book);
     CheckStory(book);
     CheckResults(book,ui);
     CheckReading(book);
@@ -150,6 +151,8 @@ static void CheckStanding(Book book)
         for (int i = 0; i < ep.Lines.Length; i++)
         {
             var row = ep.Lines[i];
+            Require(ep.ShowingCg(i) == (ep.Bg.StartsWith("cg_", StringComparison.Ordinal) ||
+                (still != null && row.Length != 3)), "CG playback guard " + ep.Id);
             if (row[0] is not ("" or "hero")) actor = row[0];
             if (row.Length == 3)
             {
@@ -373,6 +376,63 @@ void CheckPlugins()
     Require(Scan(1).Single().Folder == moved, "folder rename or misplaced plug-in");
     Directory.Delete(moved, true);
     Require(Scan(1).Count == 0, "plug-in removal");
+}
+
+void CheckPlayback(Book book)
+{
+    var disk = new Saves(temp);
+    Require(disk.Write("legacy-profile", new { Speed = 1 }), "write old profile");
+    var profile = disk.Read<Profile>("legacy-profile");
+    Require(profile is { PlaybackRate: 1, Speed: 1 }, "old profile defaults to 1x");
+    foreach (int rate in new[] { 2, 4, 8, 16, 1 })
+    {
+        profile.CyclePlaybackRate();
+        Require(profile.PlaybackRate == rate && profile.Speed == 1, "cycle playback " + rate);
+        Require(disk.Write("rate", profile) && disk.Read<Profile>("rate")?.PlaybackRate == rate,
+            "persist playback " + rate);
+    }
+    foreach (int invalid in new[] { -1, 0, 3, 32, int.MaxValue })
+        Require(disk.Write("rate", new { PlaybackRate = invalid }) && disk.Read<Profile>("rate")?.PlaybackRate == 1,
+            "invalid playback " + invalid);
+
+    var run = new Session(book, profile);
+    Require(book.Nodes.Values.Any(ep => ep.Important && ep.Next != null && ep.WarnOnSkip) &&
+            book.Nodes.Values.Any(ep => !ep.WarnOnSkip), "important and ordinary dialogue");
+    foreach (var ep in book.Nodes.Values)
+    {
+        var start = new Position(ep.Id, (ep.Lines.Length - 1) / 2);
+        Require(run.Restore(new Slot(start, [], DateTime.Now, ep.Signature ? null : "QA")), ep.Id);
+        bool warn = ep.Important || ep.Signature || ep.Choices != null || ep.Arcade != null ||
+            ep.Ending != null || ep.Movie != null || ep.Still != null || ep.Bg.StartsWith("cg_", StringComparison.Ordinal);
+        Require(ep.WarnOnSkip == warn, "skip warning " + ep.Id);
+        if (ep.ShowingCg(start.Line))
+        {
+            run.SkipToBoundary();
+            Require(run.At == start && !run.Undo(), "cannot skip a CG " + ep.Id);
+            continue;
+        }
+        run.SkipToBoundary();
+        run.SkipToBoundary();
+        var last = new Position(ep.Id, ep.Lines.Length - 1);
+        Require(run.At == last && run.AwaitingName == ep.Signature, "skip boundary " + ep.Id);
+        var checkpoint = run.Snapshot();
+        if (ep.Next != null && !ep.Signature)
+        {
+            // This also checks expanded memory sessions and the return to their calling route.
+            Require(run.Step() && run.At == new Position(ep.Next), "skip destination " + ep.Id);
+        }
+        else
+        {
+            Require(!run.Step() && run.At == last, "skip bypassed interaction " + ep.Id);
+            if (ep.Choices != null)
+                Require(run.Available.SequenceEqual(ep.Choices.Where(o => !(o.Requires?.Length > 0))),
+                    "skip changed choice gates " + ep.Id);
+        }
+        Require(run.Restore(checkpoint) && run.At == last, "restore skip " + ep.Id);
+        Require(run.Undo() == (start != last) && run.At == start && !run.Undo(), "single skip rollback " + ep.Id);
+    }
+    Require(profile.Endings.Count == 0 && profile.Movies.Count == 0 && profile.Best.Count == 0, "skip rewards");
+    Console.WriteLine($"Playback: five rates and {book.Nodes.Count} skip boundaries");
 }
 
 // Each queue entry is a real playthrough position. Only unlock collected

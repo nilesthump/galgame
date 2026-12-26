@@ -34,17 +34,31 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v8
+        if: inputs.published
+        with:
+          name: game-footage
+          path: out/recording
       - name: Fetch the published trailer and verify the game download links
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version=$(cat VERSION)
-          gh release download "$version" --pattern 'AfterHours-*-trailer.mp4' --pattern SHA256SUMS.txt --dir out
+          gh release download "$version" --pattern 'AfterHours-*-trailer.mp4' --dir out
           assets=(Setup-x64.exe orbit.zip win-x64.zip)
           if grep -Fq -- '-android-arm64.apk' site/index.html; then
             assets+=(android-arm64.apk)
+            # The separately signed APK may be attached after the Windows upload.
+            for attempt in {1..40}; do
+              if gh release download "$version" --pattern SHA256SUMS.txt --dir out --clobber &&
+                 grep -Fq "  AfterHours-$version-android-arm64.apk" out/SHA256SUMS.txt; then break; fi
+              sleep 15
+            done
+            grep -Fq "  AfterHours-$version-android-arm64.apk" out/SHA256SUMS.txt
             gh release download "$version" --pattern "AfterHours-$version-android-arm64.apk" --dir out --clobber
+          else
+            gh release download "$version" --pattern SHA256SUMS.txt --dir out
           fi
           (cd out && sha256sum --ignore-missing --check SHA256SUMS.txt)
           for asset in "${assets[@]}"; do
@@ -53,6 +67,9 @@ jobs:
             grep -Fq "href=\"https://github.com/$GITHUB_REPOSITORY/releases/download/$version/$file\"" site/index.html
           done
           bash tools/site.sh "out/AfterHours-$version-trailer.mp4"
+          if [[ -d out/recording/captures ]]; then
+            cp out/recording/captures/{hero,dialogue,arcade,jukebox}.webp out/site/captures/
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out/site

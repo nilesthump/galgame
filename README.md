@@ -1,6 +1,6 @@
 # 零点续币 · After Hours
 
-[游戏主页](https://nilesthump.github.io/galgame/) · [76 秒实机预告](https://nilesthump.github.io/galgame/trailer.mp4) · [Android ARM64 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-android-arm64.apk) · [Windows 安装包](https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-Setup-x64.exe) · [v2026.12.0 全部下载与校验值](https://github.com/nilesthump/galgame/releases/tag/v2026.12.0)
+[游戏主页](https://nilesthump.github.io/galgame/) · [76 秒实机预告](https://nilesthump.github.io/galgame/trailer.mp4) · [Android ARM64 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.1/AfterHours-v2026.12.1-android-arm64.apk) · [Windows 安装包](https://github.com/nilesthump/galgame/releases/download/v2026.12.1/AfterHours-v2026.12.1-Setup-x64.exe) · [v2026.12.1 全部下载与校验值](https://github.com/nilesthump/galgame/releases/tag/v2026.12.1)
 
 [总体架构](docs/architecture.md) · [构件设计](docs/components.md) · [卡带接口](docs/arcade.md) · [发布与维护](docs/github.md) · [Android 构建与验收](docs/next-mobile.md)
 
@@ -10,13 +10,17 @@
 
 ## 运行
 
-在标题或剧情中打开「设置」，点击「检查更新」查看当前平台的正式版。同一版本重新打包也会提示。选择「前往下载」可在浏览器打开 GitHub 发布页，选择「稍后再说」即可继续游戏。游戏本体只在手动检查时联网，不上传存档、昵称或卡带信息，不会自动下载安装。
+**剧情倍速。** 点击对话界面上的倍速按钮，依次切换 1×、2×、4×、8×、16×，再点一次回到 1×。游戏会记住上次选择的倍速。手动阅读时只加快文字显示，仍需点击继续。开启「自动播放」后，句间等待也会缩短。音乐、CG 演出和小游戏不受影响。
+
+**跳过本节。** 只跳过本节剩余的文字对话。点击后需确认，涉及重要剧情时会显示红字提醒。确认后进入下一节，遇到签名、分支或小游戏会停下等你操作。普通文字结局保留最后一句。静态 CG 和视频期间不提供剧情倍速和「跳过本节」，视频和挑战页各有独立操作。
+
+**检查更新。** 在标题或剧情中打开「设置」，点击「检查更新」。发现适用于当前平台的新版本或同版本新安装包时，选择「前往下载」可在浏览器打开 GitHub 发布页，选择「稍后再说」即可继续游戏。游戏本体只在手动检查时联网，不上传存档、昵称或卡带信息，不会自动下载安装。
 
 ### Windows x64
 
-安装版运行 `AfterHours-v2026.12.0-Setup-x64.exe`，然后从开始菜单打开「零点续币」。默认安装到 `%LOCALAPPDATA%\Programs\AfterHours`，卸载保留额外安装的卡带和存档。本版未签名，Windows 可能提示未知发布者，可按[发行说明](docs/releases/v2026.12.0.md)核对校验值。
+安装版运行 `AfterHours-v2026.12.1-Setup-x64.exe`，然后从开始菜单打开「零点续币」。默认安装到 `%LOCALAPPDATA%\Programs\AfterHours`，卸载保留额外安装的卡带和存档。本版未签名，Windows 可能提示未知发布者，可按[发行说明](docs/releases/v2026.12.1.md)核对校验值。
 
-免安装版完整解压 `AfterHours-v2026.12.0-win-x64.zip` 后运行 `AfterHours.exe`。程序会从同目录读取 `assets/`、`content/`、`expansions/`，保留同包的 PCK 和运行库文件夹。无需安装编辑器、联网、账号或数据库。
+免安装版完整解压 `AfterHours-v2026.12.1-win-x64.zip` 后运行 `AfterHours.exe`。程序会从同目录读取 `assets/`、`content/`、`expansions/`，保留同包的 PCK 和运行库文件夹。无需安装编辑器、联网、账号或数据库。
 
 - 单击、空格或回车推进，左箭头或滚轮上翻回退，按住 Ctrl 快进到下一个选择。H 隐藏界面，单击恢复。
 - F5 / F9 打开存档 / 读档。右键或 Esc 打开设置，F11 切换全屏。
@@ -25,7 +29,7 @@
 
 ### Android ARM64
 
-在 Android 7.0 及以上的 ARM64 设备上[下载安装 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-android-arm64.apk)（约 91 MiB）即可离线游玩，运行库、剧情、图片、视频、配乐和基础卡带都在包内。首次启动会解包到应用私有目录。游戏横屏全屏运行，轻触推进，点「上一句」回退，对话中用系统返回打开设置。手机构建、模拟器测试和真机验收范围见 [Android 指南](docs/next-mobile.md)。
+在 Android 7.0 及以上的 ARM64 设备上[下载安装 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.1/AfterHours-v2026.12.1-android-arm64.apk)（约 91 MiB）即可离线游玩，运行库、剧情、图片、视频、配乐和基础卡带都在包内。首次启动会解包到应用私有目录。游戏横屏全屏运行，轻触推进，点「上一句」回退，对话中用系统返回打开设置。手机构建、模拟器测试和真机验收范围见 [Android 指南](docs/next-mobile.md)。
 
 ## 给工牌签名
 
@@ -63,7 +67,7 @@
 
 ## 安装外部小游戏
 
-**Windows 和 Android** 都可以在「游戏机」点与游戏卡片等大的「＋ 导入卡带」，通过系统文件选择器打开 `AfterHours-v2026.12.0-orbit.zip`。无需手动解压或重启。点新出现的《星轨弹射》卡片，确认信任插件来源后即可游玩。
+**Windows 和 Android** 都可以在「游戏机」点与游戏卡片等大的「＋ 导入卡带」，通过系统文件选择器打开 `AfterHours-v2026.12.1-orbit.zip`。无需手动解压或重启。点新出现的《星轨弹射》卡片，确认信任插件来源后即可游玩。
 
 **Windows** 会把通过校验的卡带安装到 `AfterHours.exe` 旁的 `expansions/<id>/`。也可以直接把 ZIP 或已解压的卡带文件夹放进 `expansions/`，再进入「游戏机」或点「重新扫描」。自动导入会保留原 ZIP。损坏的 ZIP 或卡带目录会单独显示为不可用卡片，点击提示「该游戏暂不可用」。修好或移走对应文件后重新扫描即可。
 
@@ -97,6 +101,8 @@
 
 序章在 `signature: true` 场景末尾等待签名。台词和选项中用 `{hero}` 引用玩家填写的完整称呼，不推断姓氏或规定名字的字形。
 
+若一节对话包含关键转折，可在该文件顶层加上 `"important": true`，让「跳过本节」的确认框显示红字提醒。签名、分支、挑战、结局以及含视频、定格或结局 CG 的场景会自动提醒。
+
 每个 session 有 `chapter`（界面上的小标题）、`bg`（背景文件名，不含扩展名）、`lines`。每行写成 `[说话人, 正文]`。女主台词还可加第三项指定动作。以[序章门口](content/story/00_opening/00_door_reply.json)为例，DeepSeek 认出玩家时用 `surprise`，说起工具箱时转为 `calm`，开门迎接时用 `base` 挥手。
 
 ```json
@@ -120,7 +126,7 @@
 
 ## 阅读时长怎么算
 
-测试从新游戏出发，遍历不重复进入同一节点的完整路径。按游戏默认自动播放的计时规则，每句为 1.4 秒加正文 UTF-16 长度除以 21。测时按两个字符的玩家名字计算。签名和选项等待、小游戏、视频和反复切换分线菜单均不计入。按结局等权统计，首周目排除尚未解锁的真结局。手动阅读、快进、回退和旧档续玩时长会有差异。
+测试从新游戏出发，遍历不重复进入同一节点的完整路径。按默认 1× 自动播放的计时规则，每句为 1.4 秒加正文 UTF-16 长度除以 21。测时按两个字符的玩家名字计算。签名和选项等待、小游戏、视频和反复切换分线菜单均不计入。按结局等权统计，首周目排除尚未解锁的真结局。手动阅读、倍速、跳过本节、快进、回退和旧档续玩时长会有差异。
 
 运行 `dotnet run --project tests/Checks.csproj -- .` 可以复算各结局的最短、平均和最长时长。测试也检查每个结局的最短路径是否达到一小时。
 

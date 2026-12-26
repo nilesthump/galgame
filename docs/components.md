@@ -1,6 +1,6 @@
 # 《零点续币》构件设计
 
-**v2026.12.0**　[总体架构与验证](architecture.md) · [卡带协议](arcade.md) · [返回首页](../README.md)
+**v2026.12.1**　[总体架构与验证](architecture.md) · [卡带协议](arcade.md) · [返回首页](../README.md)
 
 排查问题时先区分三个对象。`Book` 描述所有可能的剧情，`Session` 记录这个周目走到了哪一句，`Main` 把该位置呈现给玩家。换页可以销毁当前控件，剧情位置和持久化进度各有自己的生命周期。
 
@@ -27,7 +27,7 @@ flowchart TD
 | 构件 | 拥有的状态 | 关键入口和责任 |
 | --- | --- | --- |
 | [Main.cs](../src/Main.cs) | `_page`、`_surface`、`_escape`、图片缓存 | `_Ready` 初始化。每次 `Screen` 隐藏旧页面并排队释放，创建新容器，更新返回动作 |
-| [Dialogue.cs](../src/Dialogue.cs) | 打字、自动播放及快进计时器 | `ShowLine` 根据当前节点绘制，`Advance` 决定是否切页。统一处理卡带成绩和结果演出 |
+| [Dialogue.cs](../src/Dialogue.cs) | 打字、自动播放、剧情倍速和快进计时器 | `ShowLine` 根据当前节点绘制，`Advance` 决定是否切页。倍速只作用于打字和自动推进。确认跳过本节后仍保留签名、分支、挑战及结局交互 |
 | [Badge.cs](../src/Badge.cs) 与 [Menus.cs](../src/Menus.cs) | 签名输入、档位和菜单状态 | 读档先尝试恢复临时 `Session`，补签确认后再替换 `_run`。设置和相册访问 `Profile` |
 | [Updates.cs](../src/Updates.cs) 与 [ReleaseCheck.cs](../src/Core/ReleaseCheck.cs) | 设置页的一次手动检查 | 读取 GitHub 正式版，先比较年月版本，再比较对应平台的构建号。离开页面后忽略旧响应，玩家确认后才打开发布页 |
 | [Book.cs](../src/Core/Book.cs) | `Start` 和 `Nodes` | 启动时装配、展开并校验外部剧情。`Episode.Paths()` 枚举静态出口 |
@@ -51,7 +51,9 @@ flowchart TD
     Position --> Save["Slot · 当前与历史位置"]
 ```
 
-一个 session 文件存放一场戏。运行时的 `Session` 对象管理整个周目。v2026.12.0 的 247 个剧情文件包含 23 个共享往事文件。按各个入口展开后，224 个普通节点加上 153 个往事节点，共有 377 个可供存档定位的节点。
+一个 session 文件存放一场戏。运行时的 `Session` 对象管理整个周目。v2026.12.1 的 247 个剧情文件包含 23 个共享往事文件。按各个入口展开后，224 个普通节点加上 153 个往事节点，共有 377 个可供存档定位的节点。
+
+「跳过本节」只处理当前节点的文字对话。静态 CG 和视频期间，不提供剧情倍速和跳过本节按钮。`Episode.WarnOnSkip` 根据 `important`、签名、选项、挑战、结局及演出信息决定是否显示红字提醒。确认后，`Session.SkipToBoundary()` 把位置移到本节最后一句。普通节点可进入下一节，交互节点仍需玩家操作，结局保留最后一句。取消跳过则保持原位置。
 
 **实际例子。** [gpt_recall](../content/story/01_gpt/04_gpt_recall.json) 声明 `memories: ["memory_gpt"]` 和 `next: "gpt_return"`。装配时，`Book.LoadSessions` 把 [memory_gpt](../content/story/memory_gpt) 的四场戏接到该入口后面。第一场的运行时键是 `gpt_recall.gpt_memory_01`。另一条线引用同一份文件时，键的前缀随入口变化。读档无需额外保存返回栈。
 
@@ -143,7 +145,7 @@ sequenceDiagram
 | 文件 | 内容 | 生命周期 |
 | --- | --- | --- |
 | `slot-0.json`、`slot-1.json` 到 `slot-6.json` | `current`、`past`、`saved`、`hero` | 自动档和六个手动档。每档独立记录姓名与位置，历史最多 512 条 |
-| `profile.json` | `endings`、`movies`、`best`、`music`、`speed`、`fullscreen` | 整个用户共享。读档和回退不会降低最高分或撤销已解锁内容 |
+| `profile.json` | `endings`、`movies`、`best`、`music`、`speed`、`playbackRate`、`fullscreen` | 跨周目共享。`speed` 为设置中的文字速度，`playbackRate` 为剧情倍速，旧档默认 1×。读档和回退不会降低最高分或撤销已解锁内容 |
 
 `Saves.Write` 先写同目录的 `.json.tmp`。新档用 `File.Move`，覆盖已有档用 `File.Replace` 并保留上一版 `.json.bak`。写入失败会在界面提示。自动档、手动档与全局进度分别写入，跨文件没有事务保证。
 

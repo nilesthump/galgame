@@ -3,6 +3,7 @@
   "chapter": "终章·背面",
   "bg": "booth",
   "bgm": "friends",
+  "important": true,
   "lines": [
     ["", "我从柜台找到储物间，最后她们实在看不下去了。"],
     ["deepseek", "你刚才一直坐在它上面。", "calm"],

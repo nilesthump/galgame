@@ -16,6 +16,13 @@ public sealed class Profile
     public Dictionary<string, int> Best { get; set; } = new();
     public int Music { get; set; } = 5;
     public int Speed { get; set; } = 2;
+    private int _playbackRate = 1;
+    public int PlaybackRate
+    {
+        get => _playbackRate;
+        set => _playbackRate = value is 1 or 2 or 4 or 8 or 16 ? value : 1;
+    }
+    public void CyclePlaybackRate() => PlaybackRate = PlaybackRate == 16 ? 1 : PlaybackRate * 2;
     public bool Fullscreen { get; set; }
 }
 
@@ -62,6 +69,13 @@ public sealed class Session(Book book, Profile profile)
         else if (Current.Next != null) Move(new(Current.Next));
         else return false;
         return true;
+    }
+
+    // One reversible jump. The normal exit still owns choices, signatures and game results.
+    public void SkipToBoundary()
+    {
+        if (!Last && !Current.ShowingCg(At.Line))
+            Move(At with { Line = Current.Lines.Length - 1 });
     }
 
     public void Choose(Option p)

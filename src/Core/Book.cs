@@ -23,8 +23,15 @@ public record Finale(string Id, string Title);
 public record Episode(string Id, string Chapter, string Bg, string[][] Lines, string Next = null,
     Option[] Choices = null, Challenge Arcade = null, Finale Ending = null,
     string[] Memories = null, string Movie = null, string Still = null, bool Signature = false,
-    string Bgm = null)
+    string Bgm = null, bool Important = false)
 {
+    [JsonIgnore]
+    public bool WarnOnSkip => Important || Choices != null || Signature || Arcade != null || Ending != null ||
+        Movie != null || Still != null || Bg.StartsWith("cg_", StringComparison.Ordinal);
+
+    public bool ShowingCg(int line) => Bg.StartsWith("cg_", StringComparison.Ordinal) ||
+        (Still != null && StageAt(line).Background == Still);
+
     public IEnumerable<Option> Paths() => Choices ??
         (Next != null ? [new("", Next)] :
         Arcade != null ? [new("", Arcade.Excellent), new("", Arcade.Win), new("", Arcade.Lose), new("", Arcade.Skip)] : Array.Empty<Option>());
