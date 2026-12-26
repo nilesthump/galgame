@@ -24,12 +24,12 @@ public partial class Main
             button.Text = T("updateChecking");
             status.Text = "";
             // The request belongs to this settings screen. Leaving it cancels the request.
-            var request = new HttpRequest { Timeout = 10, BodySizeLimit = 256 * 1024, MaxRedirects = 0 };
+            var request = new HttpRequest { Timeout = 10, BodySizeLimit = 4 * 1024, MaxRedirects = 0 };
             page.AddChild(request);
             request.RequestCompleted += (result, code, _, body) =>
             {
                 if (_surface != page || page.IsQueuedForDeletion() || request.IsQueuedForDeletion()) return;
-                if (code is 403 or 429) { Finish(T("updateBusy")); return; }
+                if (code == 429) { Finish(T("updateBusy")); return; }
                 if (result != (long)HttpRequest.Result.Success || code != 200)
                 {
                     Finish(T("updateFailed"));
@@ -56,8 +56,8 @@ public partial class Main
                     _ => T("updateInvalid")
                 }, resultType == UpdateStatus.Current);
             };
-            var error = request.Request("https://api.github.com/repos/nilesthump/galgame/releases/latest",
-                new[] { "Accept: application/vnd.github+json", "User-Agent: AfterHours" });
+            var error = request.Request("https://nilesthump.github.io/galgame/version.json",
+                new[] { "Accept: application/json", "Cache-Control: no-cache" });
             if (error != Error.Ok) Finish(T("updateFailed"));
 
             void Finish(string message, bool current = false)

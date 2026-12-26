@@ -12,6 +12,7 @@ on:
       - 'site/**'
       - 'icon.png'
       - 'tools/site.sh'
+      - 'tools/site_version.py'
       - '.github/workflows/pages.yml'
 
 permissions:
@@ -39,6 +40,8 @@ jobs:
         with:
           name: game-footage
           path: out/recording
+      - name: Check the version manifest generator
+        run: python3 -B -m unittest discover -s tests -p 'site_version_test.py'
       - name: Fetch the published trailer and verify the game download links
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,6 +70,9 @@ jobs:
             grep -Fq "href=\"https://github.com/$GITHUB_REPOSITORY/releases/download/$version/$file\"" site/index.html
           done
           bash tools/site.sh "out/AfterHours-$version-trailer.mp4"
+          # Only the publisher needs release metadata. Clients fetch the static file.
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | python3 tools/site_version.py
+          cat out/site/version.json
           if [[ -d out/recording/captures ]]; then
             cp out/recording/captures/{hero,dialogue,arcade,jukebox}.webp out/site/captures/
           fi

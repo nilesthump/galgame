@@ -29,7 +29,7 @@ flowchart TD
 | [Main.cs](../src/Main.cs) | `_page`、`_surface`、`_escape`、图片缓存 | `_Ready` 初始化。每次 `Screen` 隐藏旧页面并排队释放，创建新容器，更新返回动作 |
 | [Dialogue.cs](../src/Dialogue.cs) | 打字、自动播放、剧情倍速和快进计时器 | `ShowLine` 根据当前节点绘制，`Advance` 决定是否切页。倍速只作用于打字和自动推进。确认跳过本节后仍保留签名、分支、挑战及结局交互 |
 | [Badge.cs](../src/Badge.cs) 与 [Menus.cs](../src/Menus.cs) | 签名输入、档位和菜单状态 | 读档先尝试恢复临时 `Session`，补签确认后再替换 `_run`。设置和相册访问 `Profile` |
-| [Updates.cs](../src/Updates.cs) 与 [ReleaseCheck.cs](../src/Core/ReleaseCheck.cs) | 设置页的一次手动检查 | 读取 GitHub 正式版，先比较年月版本，再比较对应平台的构建号。离开页面后忽略旧响应，玩家确认后才打开发布页 |
+| [Updates.cs](../src/Updates.cs) 与 [ReleaseCheck.cs](../src/Core/ReleaseCheck.cs) | 设置页的一次手动检查 | 读取官网的 [version.json](github.md#检查更新)，先比较版本，版本相同时只比较本平台构建号。离开页面后忽略旧响应，玩家确认后才用已校验的版本号构造本仓库的发布页地址 |
 | [Book.cs](../src/Core/Book.cs) | `Start` 和 `Nodes` | 启动时装配、展开并校验外部剧情。`Episode.Paths()` 枚举静态出口 |
 | [Session.cs](../src/Core/Session.cs) | `At`、`Past`、`Hero` 和共享的 `Profile` 引用 | `Step`、`Choose`、`Settle`、`Undo`、`Restore` 操作位置。该文件也包含独立的文件读写类 `Saves` |
 | [Music.cs](../src/Music.cs) 与 [Movies.cs](../src/Movies.cs) | 常驻音乐播放器和当前短片 | `Cue` 选曲，`FadeMusic` 每帧混音，`PlayMovie` 管理短片、解锁和返回动作 |

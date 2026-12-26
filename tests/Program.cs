@@ -46,12 +46,9 @@ static void Require(bool ok, string message)
 
 static void CheckUpdates()
 {
-    const string local = "v2026.12.9", next = "v2026.12.10";
-    static string Setup(string tag) => $"AfterHours-{tag}-Setup-x64.exe";
-    static object Asset(string name, string label = null, string state = "uploaded", int size = 123) =>
-        new { name, label, state, size };
-    static byte[] Release(string tag, params object[] assets) =>
-        JsonSerializer.SerializeToUtf8Bytes(new { tag_name = tag, draft = false, prerelease = false, assets });
+    const string local = "v2026.11.9", next = "v2026.11.10";
+    static byte[] Manifest(string version, object builds) =>
+        JsonSerializer.SerializeToUtf8Bytes(new { version, builds });
     static void Expect(byte[] json, UpdateStatus expected, string reason, bool android = false,
                        string expectedTag = null, int? expectedBuild = null)
     {
@@ -60,40 +57,40 @@ static void CheckUpdates()
             (expectedBuild == null || build == expectedBuild), $"Update {reason}: {status} {tag} #{build}");
     }
 
-    foreach (string tag in new[] { next, "v2027.01.0", "v2026.12.65535" })
-        Expect(Release(tag, Asset(Setup(tag))), UpdateStatus.NewVersion, tag, expectedTag:tag);
-    string older = "v2026.11.99";
-    Expect(Release(older, Asset(Setup(older), Setup(older) + " · build 90")), UpdateStatus.Current, "older month");
+    foreach (string tag in new[] { next, "v2026.12.0", "v2027.01.0", "v2026.11.65535" })
+    {
+        var newer = Manifest(tag, new { windows = 1, android = 2 });
+        Expect(newer, UpdateStatus.NewVersion, tag, expectedTag:tag);
+        Expect(newer, UpdateStatus.NewVersion, tag, android:true, expectedTag:tag);
+    }
+    Expect(Manifest("v2026.10.99", new { windows = 90 }), UpdateStatus.Current, "older month");
 
-    string exe = Setup(local), apk = $"AfterHours-{local}-android-arm64.apk";
-    var builds = Release(local, Asset(apk, apk + " · build 10"), Asset(exe, exe + " · build 9"));
-    Expect(builds, UpdateStatus.Current, "same Windows build");
-    Expect(builds, UpdateStatus.NewBuild, "Android rebuild", true, local, 10);
-    Expect(Release(local, Asset(exe, exe + " · build 11")), UpdateStatus.NewBuild, "Windows rebuild",
-        expectedTag:local, expectedBuild:11);
-    foreach (string label in new[] { null, "", exe + " · build 8" })
-        Expect(Release(local, Asset(exe, label)), UpdateStatus.Current, "older or unlabelled build");
-    foreach (string label in new[] { apk + " · build 11", exe + " · build 0", exe + " · build 10x" })
-        Expect(Release(local, Asset(exe, label)), UpdateStatus.Invalid, label);
+    var androidRebuild = Manifest(local, new { windows = 9, android = 10 });
+    Expect(androidRebuild, UpdateStatus.Current, "same Windows build");
+    Expect(androidRebuild, UpdateStatus.NewBuild, "Android rebuild", true, local, 10);
+    var windowsRebuild = Manifest(local, new { android = 8, windows = 23 });
+    Expect(windowsRebuild, UpdateStatus.Current, "older Android build", android:true);
+    Expect(windowsRebuild, UpdateStatus.NewBuild, "Windows rebuild", expectedTag:local, expectedBuild:23);
+    Expect(Manifest(next, new { windows = 10 }), UpdateStatus.Unavailable, "no Android package", android:true);
+    Expect(Manifest(next, new { android = 10 }), UpdateStatus.Unavailable, "no Windows package");
 
-    var win = Asset(Setup(next));
-    Expect(Release(next, win), UpdateStatus.Unavailable, "no Android package", android:true);
-    foreach (var asset in new[] { Asset(Setup(next) + ".bak"), Asset(exe), Asset(Setup(next), size:0),
-                                  Asset(Setup(next), state:"starter") })
-        Expect(Release(next, asset), UpdateStatus.Unavailable, JsonSerializer.Serialize(asset));
     foreach (string tag in new[] { "v2026.13.0", "v2027.00.0", "v2027.01.01", "v2027.01.65536",
                                   "v2027.01.0-beta", "v2027.01.0/../../other", "v2027.01.0\n" })
-        Expect(Release(tag, Asset(Setup(tag))), UpdateStatus.Invalid, tag);
-    foreach (object flags in new object[] {
-        new { tag_name = next, assets = new[] { win }, draft = true, prerelease = false },
-        new { tag_name = next, assets = new[] { win }, draft = false, prerelease = true },
-        new { tag_name = next, assets = new[] { win } },
-        new { tag_name = next, assets = new[] { win }, draft = "false", prerelease = false }
-    }) Expect(JsonSerializer.SerializeToUtf8Bytes(flags), UpdateStatus.Invalid, "release flags");
-    Expect("{"u8.ToArray(), UpdateStatus.Invalid, "truncated JSON");
-    Expect("""{"draft":false,"prerelease":false,"tag_name":"\uD800","assets":[]}"""u8.ToArray(),
-        UpdateStatus.Invalid, "malformed Unicode tag");
-    Console.WriteLine("Updates: stable versions, platform builds, missing files and invalid responses");
+        Expect(Manifest(tag, new { windows = 10 }), UpdateStatus.Invalid, tag);
+    foreach (object builds in new object[] {
+        null, new { }, new[] { 1 }, new { windows = 0 }, new { windows = -1 },
+        new { windows = 2147483648L }, new { windows = 1.5 }, new { windows = "10" },
+        new { windows = true }, new { windows = 11, android = 0 }
+    }) Expect(Manifest(next, builds), UpdateStatus.Invalid, JsonSerializer.Serialize(builds));
+    foreach (string raw in new[] {
+        "", "{", "{}", """{"builds":{"windows":1}}""", """{"version":"v2026.12.1"}""",
+        """{"version":"\uD800","builds":{"windows":1}}""",
+        """{"version":"v2026.12.0","version":"v2026.12.1","builds":{"windows":1}}""",
+        """{"version":"v2026.12.1","builds":{"windows":1},"builds":{"android":2}}""",
+        """{"version":"v2026.12.1","builds":{"windows":1,"windows":2}}""",
+        """{"draft":false,"prerelease":false,"tag_name":"v2026.12.1","assets":[]}"""
+    }) Expect(System.Text.Encoding.UTF8.GetBytes(raw), UpdateStatus.Invalid, raw);
+    Console.WriteLine("Updates: Pages manifest, numeric versions, platform builds and invalid responses");
 }
 
 void CheckText(Dictionary<string,string> ui)

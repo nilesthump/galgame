@@ -55,7 +55,7 @@ pwsh -File tools/protect-main.ps1
 1. 更新 `VERSION`、[project.godot](../project.godot) 的 `config/version` 和[导出配置](../export_presets.cfg) 中的 Windows 四段式文件及产品版本、Android 版本名与构建号。同步修改[首页](../README.md)和[展示页](../site/index.html)的版本及下载地址，撰写 `docs/releases/<版本>.md`。示例见 [v2026.12.1](releases/v2026.12.1.md)。
 2. 按[总体架构的验证清单](architecture.md)核对变化。用 [Game footage](../.github/workflows/footage.yml) 录制并检查预告，更新 `site/captures/` 的四张实机截图。保留角色标志性饰品，检查镜头内没有男主。
 3. 由所有者推送到 `main`，或通过 PR 合入。**发布提交的完整提交信息必须只有一行**，例如 `Release v2026.12.1`。普通提交、PR 验证或手动运行 Windows 工作流不会创建版本。
-4. [Windows 工作流](../.github/workflows/ci.yml)并行执行导出安装测试和实机录制，两项都通过才给当前提交打标签。发布作业下载同一次运行的产物，为两个 ZIP 加版本名，连同安装程序、实机 MP4、`SHA256SUMS.txt` 上传至 Release。随后调用 [Pages](../.github/workflows/pages.yml) 从该 Release 取回预告，核对 SHA-256，部署到[项目站点](https://nilesthump.github.io/galgame/)。
+4. [Windows 工作流](../.github/workflows/ci.yml)并行执行导出安装测试和实机录制，两项都通过才给当前提交打标签。发布作业下载同一次运行的产物，为两个 ZIP 加版本名，连同安装程序、实机 MP4、`SHA256SUMS.txt` 上传至 Release。随后调用 [Pages](../.github/workflows/pages.yml) 核对发布附件和校验清单，根据发行标签和各平台安装包的构建标签自动生成 `version.json`，与预告和网页一起部署到[项目站点](https://nilesthump.github.io/galgame/)。
 5. 发布失败先检查是否已存在同名标签或草稿。仅网页失败时单独重跑 Game showcase。发布后打开下载区、预告及各角色主题曲，核对下载文件名和校验值。只改站点可直接更新 `site/`，独立部署不会重建安装包。
 
 ### 已签名的 Android 安装包
@@ -66,7 +66,18 @@ Android 发行包使用[正式签名步骤](next-mobile.md#正式签名与同版
 
 ### 检查更新
 
-游戏仅在玩家点击后请求 [GitHub 最新正式版](https://api.github.com/repos/nilesthump/galgame/releases/latest)。项目采用 `vYYYY.MM.PATCH`，按数字比较。只有对应的 Setup 或 APK 已上传并且非空时才提示更新。相同版本下，按平台独立比较附件标签 `<完整文件名> · build <正整数>`，不依据发布时间。未标注的旧包按构建 0 兼容。
+游戏仅在玩家点击「检查更新」后读取 [version.json](https://nilesthump.github.io/galgame/version.json)，不调用 GitHub API。文件由 Pages 工作流生成，无需手动维护。下方示例采用 `v2026.12.1` 两个平台的实际构建号。
+
+```json
+{
+  "version": "v2026.12.1",
+  "builds": { "windows": 23, "android": 3 }
+}
+```
+
+版本号采用 `vYYYY.MM.PATCH`，游戏依次比较年、月和修订号的数值。版本相同时，只比较当前平台的构建号。缺少当前平台时不提示下载。玩家确认后，游戏用校验过的版本号打开 `https://github.com/nilesthump/galgame/releases/tag/<版本>`，JSON 不提供跳转地址。
+
+构建号取自发布附件的标签 `<完整文件名> · build <正整数>`。发布后打开线上 `version.json`，核对版本号和两个平台的构建号。若在站点部署完成后另行替换了安装包，更新标签及校验清单后重新运行 Game showcase，同步站点的版本信息。
 
 - Windows 发布工作流自动把本次运行编号写入临时工程的 `application/config/build_number` 及安装包、免安装 ZIP 的标签。同版本再发布请发起新的构建。
 - Android 构建脚本在临时工程写入 `--code`。上传时以实际签名 APK 的 `versionCode` 标注附件，例如设好 `version`、`apk`（文件名）和 `code` 后，在发行目录运行 `gh release upload "$version" "$apk#$apk · build $code" SHA256SUMS.txt --clobber`。先更新并核对校验清单，发布后检查 APK 标签与应用内显示一致。

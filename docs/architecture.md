@@ -6,7 +6,7 @@
 
 ## 运行边界
 
-图中实线表示运行时调用或读写，虚线表示返回小游戏成绩。自由游戏和剧情挑战都由宿主启动。只有玩家在设置页点击「检查更新」时，宿主才会请求 GitHub 最新正式版信息。断网或检查失败均可继续游玩。
+图中实线表示运行时调用或读写，虚线表示返回小游戏成绩。自由游戏和剧情挑战都由宿主启动。只有玩家在设置页点击「检查更新」时，宿主才会读取 GitHub Pages 上的 [version.json](https://nilesthump.github.io/galgame/version.json)。检查过程不调用 GitHub API，断网或检查失败均可继续游玩。
 
 ```mermaid
 flowchart TD
@@ -16,7 +16,8 @@ flowchart TD
     Host -->|保存和恢复| Save["存档 · Saves"]
     Story -->|读取| Scripts["外置剧情 JSON"]
     Screen -->|读取| Media["文本、图片、音乐和视频"]
-    Screen -->|手动检查更新| Release["GitHub Releases"]
+    Screen -->|手动检查更新| Manifest["GitHub Pages · version.json"]
+    Screen -->|玩家确认下载| Browser["浏览器打开 GitHub 发布页"]
     Screen -->|选择卡带| Games["游戏机 · 扫描与启动"]
     Games -->|关卡数据| Builtin["A · 接线和飞行"]
     Games -->|确认信任后| Plugin["B · GDScript 插件"]

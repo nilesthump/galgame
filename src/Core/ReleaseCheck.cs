@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -25,44 +24,28 @@ public static class ReleaseCheck
             return UpdateStatus.Invalid;
         try
         {
-            using var doc = JsonDocument.Parse(json);
-            var release = doc.RootElement;
-            if (release.ValueKind != JsonValueKind.Object ||
-                !release.TryGetProperty("draft", out var draft) || draft.ValueKind != JsonValueKind.False ||
-                !release.TryGetProperty("prerelease", out var preview) || preview.ValueKind != JsonValueKind.False ||
-                !release.TryGetProperty("tag_name", out var name) || name.ValueKind != JsonValueKind.String ||
+            using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { AllowDuplicateProperties = false });
+            var manifest = doc.RootElement;
+            if (manifest.ValueKind != JsonValueKind.Object ||
+                !manifest.TryGetProperty("version", out var name) || name.ValueKind != JsonValueKind.String ||
                 !ParseTag(name.GetString(), out var latest) ||
-                !release.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
+                !manifest.TryGetProperty("builds", out var builds) || builds.ValueKind != JsonValueKind.Object ||
+                builds.GetPropertyCount() == 0)
                 return UpdateStatus.Invalid;
 
-            tag = name.GetString();
-            string suffix = android ? "android-arm64.apk" : "Setup-x64.exe";
-            string file = $"AfterHours-{tag}-{suffix}";
-            foreach (var asset in assets.EnumerateArray())
+            foreach (var entry in builds.EnumerateObject())
             {
-                if (asset.ValueKind != JsonValueKind.Object ||
-                    !asset.TryGetProperty("name", out var filename) || filename.ValueKind != JsonValueKind.String ||
-                    filename.GetString() != file || !asset.TryGetProperty("state", out var state) ||
-                    state.ValueKind != JsonValueKind.String || state.GetString() != "uploaded" ||
-                    !asset.TryGetProperty("size", out var size) || size.ValueKind != JsonValueKind.Number ||
-                    !size.TryGetInt64(out var bytes) || bytes <= 0) continue;
-                if (latest > local) return UpdateStatus.NewVersion;
-                if (latest < local) return UpdateStatus.Current;
-
-                // The APK and Windows packages can be replaced independently at the same tag.
-                if (!asset.TryGetProperty("label", out var label) || label.ValueKind == JsonValueKind.Null)
-                    return UpdateStatus.Current;
-                if (label.ValueKind != JsonValueKind.String) return UpdateStatus.Invalid;
-                var text = label.GetString();
-                if (text == "") return UpdateStatus.Current;
-                var prefix = file + " · build ";
-                if (!text.StartsWith(prefix, StringComparison.Ordinal) ||
-                    !int.TryParse(text.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out build) ||
-                    build <= 0 || text != prefix + build.ToString(CultureInfo.InvariantCulture))
+                if (entry.Value.ValueKind != JsonValueKind.Number ||
+                    !entry.Value.TryGetInt32(out int number) || number <= 0)
                     return UpdateStatus.Invalid;
-                return build > localBuild ? UpdateStatus.NewBuild : UpdateStatus.Current;
             }
-            return UpdateStatus.Unavailable;
+            if (!builds.TryGetProperty(android ? "android" : "windows", out var platform))
+                return UpdateStatus.Unavailable;
+
+            tag = name.GetString();
+            build = platform.GetInt32();
+            if (latest > local) return UpdateStatus.NewVersion;
+            return latest == local && build > localBuild ? UpdateStatus.NewBuild : UpdateStatus.Current;
         }
         catch (JsonException) { return UpdateStatus.Invalid; }
         catch (InvalidOperationException) { return UpdateStatus.Invalid; } // Malformed Unicode escape.

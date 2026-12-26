@@ -48,7 +48,7 @@
   "updateVersion": "当前版本  {0}",
   "updateBuild": "当前版本  {0}  ·  构建 {1}",
   "updateCheck": "检查更新",
-  "updateHint": "仅在点击检查时连接 GitHub",
+  "updateHint": "仅在点击检查时读取官网版本信息",
   "updateChecking": "正在检查…",
   "updateCurrent": "已是最新版本",
   "updateUnavailable": "此版本暂无适用于当前平台的安装包。",
