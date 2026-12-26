@@ -37,6 +37,9 @@ function Invoke-GameProcess([string]$Exe, [string]$Step, [string[]]$Options, [in
         if ($Step -eq 'plugin' -and $text -cnotmatch '(?m)^AFTERHOURS_PLUGIN_OK\s*$') {
             throw 'The exported game did not print AFTERHOURS_PLUGIN_OK.'
         }
+        if ($Step -eq 'smoke') {
+            Get-Content -LiteralPath $log | Where-Object { $_ -match '^AFTERHOURS_MOVIE_OK' } | Out-Host
+        }
         if ($Step -eq 'plugin') {
             Get-Content -LiteralPath $log | Where-Object { $_ -match '^(\[plugin-check\]|AFTERHOURS_PLUGIN_OK)' } | Out-Host
         }
@@ -92,7 +95,7 @@ try {
     $binaries = @($exe, "$out/AfterHours.pck", "$out/$data/AfterHours.dll")
     if (Test-Path -LiteralPath "$out/expansions/orbit") { throw 'Sample plugin already installed.' }
     $before = Get-FileHash -LiteralPath $binaries -Algorithm SHA256
-    Invoke-GameProcess $exe 'smoke' @('--', '--smoke') 30
+    Invoke-GameProcess $exe 'smoke' @('--', '--smoke') 150
 
     # Freeze the Windows package before the first install. Exercise the actual
     # plugin ZIP from a separate directory, using this same exported executable.

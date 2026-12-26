@@ -11,6 +11,7 @@ public record Slot(Position Current, List<Position> Past, DateTime Saved);
 public sealed class Profile
 {
     public HashSet<string> Endings { get; set; } = new();
+    public HashSet<string> Movies { get; set; } = new();
     public Dictionary<string, int> Best { get; set; } = new();
     public int Music { get; set; } = 5;
     public int Speed { get; set; } = 2;
@@ -49,11 +50,11 @@ public sealed class Session(Book book, Profile profile)
         Move(new(p.To));
     }
 
-    public void Settle(bool won)
+    public void Settle(int? score)
     {
         var game = Current.Arcade;
         if (!Last || game == null) throw new InvalidOperationException();
-        Move(new(won ? game.Win : game.Lose));
+        Move(new(game.Result(score)));
     }
 
     public void Unlock()

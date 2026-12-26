@@ -89,6 +89,36 @@ public partial class Main
             await Press(Key.Q);
             Check(_page == Page.Arcade && _plugin == null && _profile.Best[cart.Id] == replay.Score,
                 "Quit without overwriting best score");
+            // The same installed cartridge must also drive a story scene.
+            StartGame();
+            var scene = _book.Nodes.Values.First(n => n.Arcade != null &&
+                _book.Nodes[n.Arcade.Excellent].Movie != null);
+            Check(_run.Restore(new Slot(new Position(scene.Id, scene.Lines.Length-1),new(),DateTime.Now)),
+                "Story entry");
+            ShowLine(true);
+            Advance();
+            bool Selected() => _surface.GetChildren().OfType<Label>().Any(l => l.Text == cart.Title);
+            for (int i = 0; i < Scan().Count && !Selected(); i++) Click("switchGame");
+            Check(Selected() && _plugin == null, "Selected plugin in story");
+            Click("run");
+            Check(_page == Page.Confirm && _plugin == null, "Story authorization");
+            Click("confirm");
+            await Wait(3);
+            foreach (var step in replay.Steps) await Press(Enum.Parse<Key>(step.Key), step.Frames);
+            string result = scene.Arcade.Result(replay.Score);
+            string clip = _book.Nodes[result].Movie;
+            Check(_plugin == null && _run.At == new Position(result) && _page == Page.Movie &&
+                _profile.Movies.Contains(clip), $"Plugin story score {replay.Score} started {clip}");
+            await Press(Key.Escape);
+            Check(_page == Page.Game && _run.At == new Position(result) &&
+                _saves.Read<Slot>(Saves.Key(0)).Current == _run.At, "Movie skip and autosave on reaction");
+            Undo();
+            Advance();
+            Click("skip");
+            Check(_page == Page.Game && _run.At == new Position(scene.Arcade.Skip),
+                "Separate skip reaction");
+            Home();
+            ArcadeMenu();
             Directory.Delete(installed, true);
             installed = null;
             Click("reload");

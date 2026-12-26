@@ -26,9 +26,9 @@ public partial class Main
         _clock=0;
         Episode ep = _run.Current;
         string speaker=_run.Line[0];
-        bool portrait = speaker is not ("" or "hero") && !ep.Bg.StartsWith("cg_");
+        bool portrait = speaker is not ("" or "hero") && ep.Still == null && !ep.Bg.StartsWith("cg_");
         Color color=Accent(speaker);
-        Picture("art/"+ep.Bg);
+        Picture("art/"+(ep.Still ?? ep.Bg));
         Box(48,34,472,61,Glass,Edge,9);
         Box(48,48,5,33,Mint);
         Text(ep.Chapter,74,36,425,58,22,Ivory);
@@ -63,7 +63,7 @@ public partial class Main
     private void HideHud()
     {
         Screen(Page.Screenshot,Return);
-        Picture("art/"+_run.Current.Bg);
+        Picture("art/"+(_run.Current.Still ?? _run.Current.Bg));
     }
 
     private void Undo()
@@ -88,7 +88,7 @@ public partial class Main
             int amount=(int)(_clock*rate);
             _speech.VisibleCharacters = amount>=_speech.Text.Length ? -1 : amount;
         }
-        if(_auto && _clock>1.4f+_speech.Text.Length/(float)(rate>0?Math.Min(rate,21):21)) Advance();
+        if(_auto && _clock>Book.AutoSeconds(_speech.Text,rate)) Advance();
     }
 
     private void Advance()
@@ -103,31 +103,43 @@ public partial class Main
         }
         var ep=_run.Current;
         if(ep.Ending!=null) { Finish(); return; }
+        if(ep.Arcade!=null)
+        {
+            Save(0);
+            ChallengePrompt(ep, Scan(), ep.Arcade.Id);
+            return;
+        }
         Screen(Page.Prompt,Return);
         Picture("art/"+ep.Bg);
         Box(0,0,Width,Height,new("020b1e9f"));
         Text(ep.Chapter,100,132,1400,48,25,Mint,true);
-        if(ep.Arcade!=null)
+        Text(T("choice"),100,193,1400,78,39,Ivory,true);
+        int y=315;
+        foreach(var option in _run.Available)
         {
-            Save(0);
-            var cart=Scan().FirstOrDefault(c=>c.Id==ep.Arcade.Id);
-            Text(cart?.Title ?? T("missingGame"),100,242,1400,92,52,Ivory,true);
-            Text(cart?.Description ?? F("missingHint",ep.Arcade.Id),100,348,1400,68,27,Dim,true);
-            Btn(T("run"),495,480,610,76,cart!=null ? ()=>StartCabinet(cart,true) : null,true);
-            Btn(T("skip"),495,582,610,66,()=>Settle(false),size:21);
+            Btn(option.Text,214,y,1172,82,()=>{
+                _run.Choose(option); ShowLine(); Save(0);
+            },size:26);
+            y+=106;
         }
-        else
-        {
-            Text(T("choice"),100,193,1400,78,39,Ivory,true);
-            int y=315;
-            foreach(var option in _run.Available)
-            {
-                Btn(option.Text,214,y,1172,82,()=>{
-                    _run.Choose(option); ShowLine(); Save(0);
-                },size:26);
-                y+=106;
-            }
-        }
+        Btn(T("prev"),690,789,220,58,Return);
+    }
+
+    private void ChallengePrompt(Episode ep, List<Cartridge> carts, string selected)
+    {
+        Screen(Page.Prompt,Return);
+        Picture("art/"+ep.Bg);
+        Box(0,0,Width,Height,new("020b1ec9"));
+        Text(ep.Chapter,100,132,1400,48,25,Mint,true);
+        int i=carts.FindIndex(c=>c.Id==selected);
+        var cart=i<0 ? null : carts[i];
+        Text(cart?.Title ?? T("missingGame"),100,216,1400,92,52,Ivory,true);
+        Text(cart?.Description ?? F("missingHint",selected),100,320,1400,80,27,Dim,true,wrap:true);
+        Btn(T("run"),495,441,610,76,cart!=null ? ()=>StartCabinet(cart,true) : null,true);
+        if(carts.Count>1 || (i<0 && carts.Count>0))
+            Btn(T("switchGame"),495,542,610,66,
+                ()=>ChallengePrompt(ep,carts,carts[(i+1)%carts.Count].Id),size:21);
+        Btn(T("skip"),495,630,610,66,()=>Settle(null),size:21);
         Btn(T("prev"),690,789,220,58,Return);
     }
 
@@ -138,7 +150,7 @@ public partial class Main
         Persist();
         Save(0);
         var ep=_run.Current;
-        Picture("art/"+ep.Bg);
+        Picture("art/"+(ep.Still ?? ep.Bg));
         Box(0,576,Width,324,new("041020df"));
         Text(F("ending",Endings.IndexOf(ep)+1),100,584,1400,56,22,Mint,true);
         Text(ep.Ending.Title,80,643,1440,80,48,Ivory,true,bold:true);
@@ -149,7 +161,7 @@ public partial class Main
     private void ViewArt(Episode ep, Action back)
     {
         Screen(Page.Screenshot,back);
-        Picture("art/"+ep.Bg);
+        Picture("art/"+(ep.Still ?? ep.Bg));
     }
 
     private void StartCabinet(Cartridge c,bool fromStory)
@@ -172,7 +184,7 @@ public partial class Main
     private void ArcadeResult(Cartridge c, bool fromStory, int score)
     {
         if(score>_profile.Best.GetValueOrDefault(c.Id)) { _profile.Best[c.Id]=score; Persist(); }
-        if(fromStory) Settle(score>=60);
+        if(fromStory) Settle(score);
         else { ArcadeMenu(_bank); if(score>0) Message(F("score",score)); }
     }
 
@@ -191,11 +203,12 @@ public partial class Main
         _surface.Show();
     }
 
-    private void Settle(bool win)
+    private void Settle(int? score)
     {
-        _run.Settle(win);
-        ShowLine();
+        _run.Settle(score);
         Save(0);
+        if (_run.Current.Movie is string movie) PlayMovie(movie, () => ShowLine());
+        else ShowLine();
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -205,6 +218,7 @@ public partial class Main
         bool right=e is InputEventMouseButton {ButtonIndex:MouseButton.Right,Pressed:true};
         Key k=e is InputEventKey {Pressed:true,Echo:false} key ? key.Keycode : Key.None;
         if(k==Key.F11) { ToggleScreen(); if(_page==Page.Settings) Settings(); return; }
+        if(_page==Page.Movie && (click || right || k is Key.Escape or Key.Enter or Key.Space)) { _escape(); return; }
         if(_page==Page.Screenshot && (click || k!=Key.None || right)) { _escape(); return; }
         if(k==Key.Escape || right)
         {

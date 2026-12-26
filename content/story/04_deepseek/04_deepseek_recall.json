@@ -1,0 +1,13 @@
+{
+  "id": "deepseek_recall",
+  "chapter": "隔着一道柜台",
+  "bg": "hall",
+  "lines": [
+    ["", "有人在柜台边轻轻跺了一下脚。玻璃底下那盏暗了半年的灯，忽然又肯亮了。"],
+    ["", "那枚小小的塑料球员在盒子里翻了个跟头。我知道她为什么一直舍不得把它扔掉。"]
+  ],
+  "memories": [
+    "memory_deepseek"
+  ],
+  "next": "deepseek_return"
+}

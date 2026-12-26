@@ -9,14 +9,24 @@ namespace AfterHours.Core;
 
 // Keys are stable save boundaries. Content stays outside the PCK.
 public record Option(string Text, string To, string[] Requires = null);
-public record Challenge(string Id, string Win, string Lose);
+public record Challenge(string Id, string Excellent, string Win, string Lose, string Skip)
+{
+    public string Result(int? score) => score switch
+    {
+        null => Skip,
+        >= 90 => Excellent,
+        >= 60 => Win,
+        _ => Lose
+    };
+}
 public record Finale(string Id, string Title);
-public record Episode(string Chapter, string Bg, string[][] Lines, string Next = null,
-    Option[] Choices = null, Challenge Arcade = null, Finale Ending = null)
+public record Episode(string Id, string Chapter, string Bg, string[][] Lines, string Next = null,
+    Option[] Choices = null, Challenge Arcade = null, Finale Ending = null,
+    string[] Memories = null, string Movie = null, string Still = null)
 {
     public IEnumerable<Option> Paths() => Choices ??
         (Next != null ? [new("", Next)] :
-        Arcade != null ? [new("", Arcade.Win), new("", Arcade.Lose)] : Array.Empty<Option>());
+        Arcade != null ? [new("", Arcade.Excellent), new("", Arcade.Win), new("", Arcade.Lose), new("", Arcade.Skip)] : Array.Empty<Option>());
 }
 
 public record Book(string Start, Dictionary<string, Episode> Nodes)
@@ -30,9 +40,66 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
     public static T Read<T>(string path) where T : class =>
         JsonSerializer.Deserialize<T>(File.ReadAllText(path), Format) ?? throw new InvalidDataException(path);
 
+    public static double AutoSeconds(string text, int charactersPerSecond = 35) =>
+        1.4 + text.Length / (double)(charactersPerSecond > 0 ? Math.Min(charactersPerSecond, 21) : 21);
+
+    private record Index(string Start);
+
+    // One source session per file. Shared flashbacks get a stable return address
+    // in the node key, so old saves still need only a node ID and a line number.
+    private static Book LoadSessions(string directory)
+    {
+        var start = Read<Index>(Path.Combine(directory, "index.json")).Start;
+        var nodes = new Dictionary<string, Episode>();
+        var memories = new Dictionary<string, List<Episode>>();
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string folder in Directory.GetDirectories(directory).Order(StringComparer.Ordinal))
+        {
+            string chapter = Path.GetFileName(folder);
+            bool shared = chapter.StartsWith("memory_", StringComparison.Ordinal);
+            foreach (string file in Directory.GetFiles(folder, "*.json").Order(StringComparer.Ordinal))
+            {
+                Episode ep;
+                try { ep = Read<Episode>(file); }
+                catch (JsonException error) { throw new InvalidDataException(file + Environment.NewLine + error.Message,error); }
+                if (!Key(ep.Id) || !ids.Add(ep.Id)) throw new InvalidDataException(file);
+                if (!shared) { nodes.Add(ep.Id, ep); continue; }
+                if (ep.Next != null || ep.Choices != null || ep.Ending != null || ep.Arcade != null || ep.Memories != null)
+                    throw new InvalidDataException(file);
+                if (!memories.ContainsKey(chapter)) memories.Add(chapter, new());
+                memories[chapter].Add(ep);
+            }
+        }
+        var used = new HashSet<string>();
+        foreach (var entry in nodes.Values.Where(n => n.Memories != null).ToArray())
+        {
+            if (entry.Next == null || entry.Memories.Length == 0 || entry.Memories.Any(x=>!Key(x))
+                || entry.Memories.Distinct().Count()!=entry.Memories.Length)
+                throw new InvalidDataException(entry.Id + ".memories");
+            string next = entry.Next;
+            foreach (string chapter in entry.Memories.Reverse())
+            {
+                if (!memories.TryGetValue(chapter, out var scenes)) throw new InvalidDataException(entry.Id + "." + chapter);
+                used.Add(chapter);
+                foreach (var scene in scenes.AsEnumerable().Reverse())
+                {
+                    var key = entry.Id + "." + scene.Id;
+                    nodes.Add(key, scene with { Id = key, Next = next });
+                    next = key;
+                }
+            }
+            nodes[entry.Id] = entry with { Next = next };
+        }
+        if (!used.SetEquals(memories.Keys)) throw new InvalidDataException(string.Join(",", memories.Keys.Except(used)));
+        return new(start, nodes);
+    }
+
+    private static bool Key(string id) =>
+        !string.IsNullOrEmpty(id) && id.All(x => char.IsAsciiLetterOrDigit(x) || x == '_');
+
     public static Book Open(string root, IReadOnlyDictionary<string, string> ui, IEnumerable<string> catalog = null)
     {
-        Book book = Read<Book>(Path.Combine(root, "content", "story.json"));
+        Book book = LoadSessions(Path.Combine(root, "content", "story"));
         if (book.Nodes == null || !book.Nodes.ContainsKey(book.Start)) throw new InvalidDataException(nameof(Start));
         var ends = new HashSet<string>();
         foreach (var (id, node) in book.Nodes)
@@ -44,6 +111,11 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
             Check(!string.IsNullOrWhiteSpace(id) && node != null && !string.IsNullOrWhiteSpace(node.Chapter), "chapter");
             Check(!string.IsNullOrWhiteSpace(node.Bg) && node.Bg.All(x => char.IsAsciiLetterOrDigit(x) || x == '_')
                 && File.Exists(Path.Combine(root, "assets", "art", node.Bg + ".webp")), "bg");
+            if (node.Movie != null)
+                Check(Key(node.Movie) && (catalog == null ||
+                    File.Exists(Path.Combine(root, "assets", "video", node.Movie + ".ogv"))), "movie");
+            if (node.Still != null)
+                Check(Key(node.Still) && File.Exists(Path.Combine(root, "assets", "art", node.Still + ".webp")), "still");
             Check(node.Lines is { Length: > 0 } && node.Lines.All(l => l is { Length: 2 } &&
                 l[0] != null && (l[0] == "" || ui.ContainsKey("who." + l[0])) && !string.IsNullOrWhiteSpace(l[1])), "lines");
             Check(new object[]{node.Ending, node.Next, node.Choices, node.Arcade}.Count(x => x != null) == 1, "exit");
@@ -57,7 +129,8 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
             // cartridge between sessions, so resolve it at the challenge in-game.
             if (node.Arcade != null)
                 Check(!string.IsNullOrWhiteSpace(node.Arcade.Id) &&
-                    (catalog == null || catalog.Contains(node.Arcade.Id)), "arcade");
+                    (catalog == null || catalog.Contains(node.Arcade.Id)) &&
+                    node.Paths().Select(p => p.To).Distinct().Count() == 4, "arcade");
             foreach (var p in node.Paths()) Check(!string.IsNullOrEmpty(p.To) && book.Nodes.ContainsKey(p.To), "to");
         }
         foreach (var p in book.Nodes.Values.SelectMany(n => n.Paths()))

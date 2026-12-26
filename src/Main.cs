@@ -27,7 +27,7 @@ public partial class Main : Control
     private string _root;
     private string T(string key) => _words.GetValueOrDefault(key, key);
     private string F(string key, params object[] args) => string.Format(T(key), args);
-    private enum Page { Home, Game, Prompt, Ending, Log, Arcade, Plugin, Saves, Settings, Gallery, Screenshot, Confirm, Fatal }
+    private enum Page { Home, Game, Prompt, Ending, Log, Arcade, Plugin, Saves, Settings, Gallery, Movie, Screenshot, Confirm, Fatal }
     private Page _page;
     private Action _escape;
     private List<Episode> Endings => _book.Nodes.Values.Where(x => x.Ending != null).ToList();
@@ -44,6 +44,7 @@ public partial class Main : Control
             ProjectSettings.GlobalizePath("user://saves"));
         _profile = _smoke ? new() : _saves.Read<Profile>("profile") ?? new();
         _profile.Endings ??= new();
+        _profile.Movies ??= new();
         _profile.Best ??= new();
         _profile.Speed = Math.Clamp(_profile.Speed, 0, 3);
         _profile.Music = Math.Clamp(_profile.Music, 0, 10);
@@ -83,7 +84,7 @@ public partial class Main : Control
 
     private void Smoke()
     {
-        foreach (var n in _book.Nodes.Values) Texture("art/" + n.Bg);
+        foreach (var n in _book.Nodes.Values) Texture("art/" + (n.Still ?? n.Bg));
         foreach (string k in _words.Keys.Where(k => k.StartsWith("who.") && k != "who." && k != "who.hero"))
             Texture("faces/" + k[4..]);
         StartGame();
@@ -95,9 +96,7 @@ public partial class Main : Control
         ArcadeMenu();
         // A normal smoke test must never run installed scripts.
         foreach (var c in Scan().Where(c => c.Kind != "gdscript")) { StartCabinet(c, false); CloseCabinet(); }
-        Home();
-        GD.Print("AFTERHOURS_OK");
-        GetTree().Quit();
+        SmokeMovie();
     }
 
     private void Screen(Page page, Action back = null)

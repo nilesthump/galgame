@@ -65,7 +65,7 @@ public partial class Cabinet : Control
         {
             case Mode.Playing: _mode = Mode.Pause; break;
             case Mode.Win: Close(Score); break;
-            case Mode.Fail: Reset(); _mode = Mode.Playing; break;
+            case Mode.Fail: Close(0); break;
             default: _mode = Mode.Playing; break;
         }
     }
@@ -83,7 +83,7 @@ public partial class Cabinet : Control
         {
             _mouse = GetLocalMousePosition();
             bool click = e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left };
-            if (click && ExitBox.HasPoint(_mouse)) Close(0);
+            if (click && ExitBox.HasPoint(_mouse)) Close(_mode == Mode.Win ? Score : 0);
             else if (click && RetryBox.HasPoint(_mouse)) Reset();
             else if (click && ActionBox.HasPoint(_mouse)) ActionPressed();
             else if (_mode == Mode.Playing && Field.HasPoint(_mouse))
@@ -114,7 +114,7 @@ public partial class Cabinet : Control
         }
         switch (k.Keycode)
         {
-            case Key.Q: Close(0); return;
+            case Key.Q: Close(_mode == Mode.Win ? Score : 0); return;
             case Key.R: Reset(); return;
             case Key.Enter: case Key.KpEnter: ActionPressed(); return;
             case Key.Escape:
@@ -216,7 +216,7 @@ public partial class Cabinet : Control
         ButtonBox(ActionBox, _mode switch
         {
             Mode.Playing => "pause", Mode.Pause => "resume", Mode.Win => "continue",
-            Mode.Fail => "retry", _ => "start"
+            Mode.Fail => "continue", _ => "start"
         }, true);
         ButtonBox(RetryBox, "retry");
         ButtonBox(ExitBox, "exit");

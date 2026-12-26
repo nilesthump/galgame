@@ -9,6 +9,7 @@ try
 {
     var ui = Book.Read<Dictionary<string,string>>(Path.Combine(root,"content","ui.json"));
     CheckText(ui);
+    CheckSessions();
     var carts = Catalog.Scan(root, error => throw new InvalidDataException(error));
     CheckArcade(carts);
     CheckPlugins();
@@ -18,6 +19,8 @@ try
     try { Book.Open(root,ui,Array.Empty<string>()); } catch (InvalidDataException) { rejected = true; }
     Require(rejected, "build must reject missing story cartridges");
     CheckStory(book);
+    CheckResults(book,ui);
+    CheckReading(book);
     CheckSaves(book);
     Console.WriteLine("PASS: external text + cartridges, arcade win/loss, routes, saves, rollback");
 }
@@ -57,6 +60,46 @@ void CheckText(Dictionary<string,string> ui)
     var edited = new Dictionary<string,string>(ui) { ["new"] = "reloaded" };
     File.WriteAllText(path, JsonSerializer.Serialize(edited));
     Require(Book.Read<Dictionary<string,string>>(path)["new"] == "reloaded", "UI reload");
+}
+
+void CheckSessions()
+{
+    var data = Path.Combine(temp, "sessions");
+    var story = Directory.CreateDirectory(Path.Combine(data, "content", "story")).FullName;
+    var routes = Directory.CreateDirectory(Path.Combine(story, "01_demo")).FullName;
+    var shared = Directory.CreateDirectory(Path.Combine(story, "memory_test")).FullName;
+    var art = Directory.CreateDirectory(Path.Combine(data, "assets","art")).FullName;
+    File.WriteAllBytes(Path.Combine(art, "hall.webp"), []);
+    File.WriteAllText(Path.Combine(story,"index.json"), """{"start":"begin"}""");
+    void Write(string dir, string file, Episode node) => File.WriteAllText(Path.Combine(dir,file+".json"),
+        JsonSerializer.Serialize(node,new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
+    var ui = new Dictionary<string,string>();
+    var begin = new Episode("begin","Start","hall",[["","First"]],Next:"end",Memories:["memory_test"]);
+    Write(routes,"01",begin);
+    Write(routes,"02",new("end","End","hall",[["","Done"]],Ending:new("a","Title")));
+    var part = new Episode("one","Earlier","hall",[["","Original"]]);
+    Write(shared,"02_tail",part with {Id="two"});
+    Write(shared,"01_first",part);
+    var r = new Session(Book.Open(data, ui),new());
+    Require(r.Step() && r.Line[1]=="Original", "memory entry");
+    var slot = r.Snapshot();
+    File.Delete(Path.Combine(shared,"01_first.json"));
+    Write(shared,"01_renamed",part with { Lines=[["","Edited"]] });
+    r = new Session(Book.Open(data, ui),new());
+    Require(r.Restore(slot) && r.Line[1]=="Edited" && r.Step() && r.Line[1]=="Original" &&
+        r.Step() && r.At.Node=="end", "edit one file, resume inside memory, return");
+    void Reject(string reason)
+    {
+        try { Book.Open(data, ui); }
+        catch (InvalidDataException) { return; }
+        throw new Exception(reason);
+    }
+    Write(routes,"01",begin with { Id="two" });
+    Reject("duplicate id");
+    Write(routes,"01",begin with { Memories=["memory_gone"] });
+    Reject("missing memory");
+    Write(routes,"01",begin with { Next="missing" });
+    Reject("missing target");
 }
 
 void CheckArcade(List<Cartridge> carts)
@@ -233,7 +276,9 @@ static void CheckStory(Book book)
                     }
                     session.Choose(option);
                 }
-                else if (node.Arcade != null) session.Settle(option.To == node.Arcade.Win);
+                else if (node.Arcade is { } arcade)
+                    session.Settle(option.To == arcade.Excellent ? 100 :
+                        option.To == arcade.Win ? 60 : option.To == arcade.Lose ? 0 : null);
                 else Require(session.Step(), option.To);
                 Require(session.At == new Position(option.To), "jump " + option.To);
                 queue.Enqueue(session.Snapshot());
@@ -262,14 +307,79 @@ static void CheckStory(Book book)
         Walk(new Profile { Endings = all.Except(new[]{ "true", missing }).ToHashSet() });
 }
 
+// Count each simple route once. Returning to the previous character menu
+// does not extend reading time. No timers for choices, games or movies.
+static void CheckReading(Book book)
+{
+    var totals = new Dictionary<string,List<double>>();
+    var path = new HashSet<string>();
+    var costs = book.Nodes.ToDictionary(p => p.Key, p => p.Value.Lines.Sum(l => Book.AutoSeconds(l[1])));
+    void Visit(string id, double seconds)
+    {
+        if (!path.Add(id)) return;
+        var node = book.Nodes[id];
+        seconds += costs[id];
+        if (node.Ending is { } end)
+        {
+            if (!totals.ContainsKey(end.Id)) totals.Add(end.Id, new());
+            totals[end.Id].Add(seconds);
+        }
+        foreach (var option in node.Paths()) Visit(option.To,seconds);
+        path.Remove(id);
+    }
+    Visit(book.Start,0);
+    foreach (var (id,times) in totals)
+    {
+        Console.WriteLine($"{id,-10} {times.Count,4} paths, seconds min/mean/max {times.Min():F1} / {times.Average():F1} / {times.Max():F1}");
+    }
+    Console.WriteLine($"Equal endings, seconds: first {totals.Where(p=>p.Key!="true").Average(p=>p.Value.Average()):F1}, all {totals.Average(p=>p.Value.Average()):F1}");
+    foreach (var (id,times) in totals) Require(times.Min() >= 3600, id + " under one hour");
+}
+
+void CheckResults(Book book, Dictionary<string,string> ui)
+{
+    var movies = new HashSet<string>();
+    foreach (var ep in book.Nodes.Values)
+    {
+        Require(ep.Lines.All(l=>l[1].Length<=68), "text exceeds two rows: " + ep.Id);
+        if (ep.Movie is string clip)
+        {
+            Require(ui.ContainsKey("movie."+clip) && ep.Still!=null, clip);
+            using var stream = File.OpenRead(Path.Combine(root,"assets","video",clip+".ogv"));
+            byte[] buf = new byte[64];
+            stream.ReadExactly(buf);
+            Require(buf.AsSpan(0,4).SequenceEqual("OggS"u8) && buf.AsSpan().IndexOf("theora"u8)>=0,clip);
+            movies.Add(clip);
+        }
+        if (ep.Arcade is not { } a) continue;
+        var run = new Session(book, new());
+        var checkpoint = new Position(ep.Id,ep.Lines.Length-1);
+        Require(run.Restore(new Slot(checkpoint,new(),DateTime.Now)), "challenge position");
+        foreach (var (score,target) in new (int?,string)[] {
+            (null,a.Skip),(0,a.Lose),(59,a.Lose),(60,a.Win),(89,a.Win),(90,a.Excellent),(100,a.Excellent) })
+        {
+            run.Settle(score);
+            Require(run.At==new Position(target) && run.Undo() && run.At==checkpoint,"score " + score);
+        }
+    }
+    Require(movies.Count==10, "movie count");
+    foreach (string role in new[]{"gpt","claude","gemini","grok","deepseek"})
+    {
+        var challenge=book.Nodes[role+"_game"].Arcade;
+        Require(book.Nodes[challenge.Excellent].Movie==role+"_1" && book.Nodes[challenge.Win].Movie==role+"_1"
+            && book.Nodes[challenge.Lose].Movie==role+"_2" && book.Nodes[challenge.Skip].Movie==null, role);
+        Require(File.Exists(Path.Combine(root,"assets","faces",role+".webp")),role);
+    }
+}
+
 void CheckSaves(Book book)
 {
     var s = new Session(book, new Profile());
     var disk = new Saves(temp);
-    var profile = new Profile { Endings = { "grok", "gpt" }, Best = { ["dash"] = 90 } };
+    var profile = new Profile { Endings = { "grok", "gpt" }, Movies = { "gpt_1" }, Best = { ["dash"] = 90 } };
     Require(disk.Write("profile", profile), "profile write");
     var loaded = disk.Read<Profile>("profile");
-    Require(loaded.Endings.SetEquals(profile.Endings) && loaded.Best["dash"] == 90, "profile reload");
+    Require(loaded.Endings.SetEquals(profile.Endings) && loaded.Best["dash"] == 90 && loaded.Movies.Contains("gpt_1"), "profile reload");
     string key = Saves.Key(1);
     var first = s.At;
     Require(!s.Undo() && s.Step(), "start");

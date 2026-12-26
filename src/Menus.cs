@@ -69,6 +69,7 @@ public partial class Main
     private void Gallery()
     {
         Menu(Page.Gallery,T("gallery"),Home);
+        Btn(T("movies"),1010,53,261,64,Cinema,true);
         Text(F("progress",_profile.Endings.Count,Endings.Count),452,53,463,67,21,Mint);
         int i=0;
         foreach(var ep in Endings)
