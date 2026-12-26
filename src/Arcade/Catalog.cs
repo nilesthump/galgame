@@ -82,7 +82,31 @@ public static class Catalog
     private static bool Invalid(Exception ex) =>
         ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException;
 
-    public static List<Cartridge> Scan(string gameRoot, Action<string> onWarning)
+    internal static Cartridge ReadCartridge(string folder, bool external)
+    {
+        var c = Read<Cartridge>(Path.Combine(folder, "manifest.json"));
+        c.External = external;
+        c.Folder = Path.GetFullPath(folder);
+        if (c.Format != 1 || string.IsNullOrEmpty(c.Id) ||
+            !Regex.IsMatch(c.Id, @"\A[a-z][a-z0-9_-]{0,31}\z") ||
+            string.IsNullOrWhiteSpace(c.Title) || c.Title.Length > 12 ||
+            string.IsNullOrWhiteSpace(c.Description) || c.Description.Length > 32 ||
+            c.Instructions == null || c.Instructions.Length is < 1 or > 5 ||
+            c.Instructions.Any(s => string.IsNullOrWhiteSpace(s) || s.Length > 18))
+            throw new InvalidDataException(nameof(Cartridge));
+        if (c.Kind == "gdscript")
+        {
+            if (c.Strings == null || c.Strings.Any(kv => string.IsNullOrWhiteSpace(kv.Key) || kv.Value == null))
+                throw new InvalidDataException(nameof(Cartridge.Strings));
+            c.CheckedEntryPath();
+        }
+        else if (c.Entry != "" || c.Strings == null || c.Strings.Count != 0 ||
+                 !(c.Kind switch { "cable" => Cable.Valid(c), "dash" => Dash.Valid(c), _ => false }))
+            throw new InvalidDataException(nameof(Cartridge));
+        return c;
+    }
+
+    public static List<Cartridge> Scan(string gameRoot, Action<string> onWarning, string? userExpansions = null)
     {
         var carts = new List<Cartridge>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -104,7 +128,7 @@ public static class Catalog
             return carts;
         }
 
-        foreach (var dir in new[] { builtins, Path.Combine(gameRoot, "expansions") })
+        foreach (var dir in new[] { builtins, Path.Combine(gameRoot, "expansions"), userExpansions })
         {
             if (!Directory.Exists(dir)) continue;
             string[] folders;
@@ -117,25 +141,7 @@ public static class Catalog
                 if (!File.Exists(path)) continue;
                 try
                 {
-                    var c = Read<Cartridge>(path);
-                    c.External = dir != builtins;
-                    c.Folder = Path.GetFullPath(folder);
-                    if (c.Format != 1 || string.IsNullOrEmpty(c.Id) ||
-                        !Regex.IsMatch(c.Id, @"\A[a-z][a-z0-9_-]{0,31}\z") ||
-                        string.IsNullOrWhiteSpace(c.Title) || c.Title.Length > 12 ||
-                        string.IsNullOrWhiteSpace(c.Description) || c.Description.Length > 32 ||
-                        c.Instructions == null || c.Instructions.Length is < 1 or > 5 ||
-                        c.Instructions.Any(s => string.IsNullOrWhiteSpace(s) || s.Length > 18))
-                        throw new InvalidDataException(nameof(Cartridge));
-                    if (c.Kind == "gdscript")
-                    {
-                        if (c.Strings == null || c.Strings.Any(kv => string.IsNullOrWhiteSpace(kv.Key) || kv.Value == null))
-                            throw new InvalidDataException(nameof(Cartridge.Strings));
-                        c.CheckedEntryPath();
-                    }
-                    else if (c.Entry != "" || c.Strings == null || c.Strings.Count != 0 ||
-                             !(c.Kind switch { "cable" => Cable.Valid(c), "dash" => Dash.Valid(c), _ => false }))
-                        throw new InvalidDataException(nameof(Cartridge));
+                    var c = ReadCartridge(folder, dir != builtins);
                     if (!seen.Add(c.Id)) throw new InvalidDataException(nameof(Cartridge.Id));
                     c.Labels = labels;
                     carts.Add(c);

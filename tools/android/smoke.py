@@ -1,0 +1,78 @@
+"""Run against a disposable Android Studio AVD with the test APK installed."""
+from pathlib import Path
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+out = Path("out/android")
+out.mkdir(exist_ok=True, parents=True)
+package = "io.github.nilesthump.afterhours.test"
+
+
+def adb(*args):
+    return subprocess.check_output(["adb", *map(str, args)], timeout=25)
+
+
+def capture(name):
+    data = adb("exec-out", "screencap", "-p")
+    (out / (name + ".png")).write_bytes(data)
+    if not adb("shell", "pidof", package).strip():
+        raise RuntimeError("Application exited during " + name)
+    return int.from_bytes(data[16:20], 'big'), int.from_bytes(data[20:24], 'big')
+
+
+def tap(x, y):
+    adb("shell", "input", "tap", round(x), round(y))
+    time.sleep(1.4)
+
+
+def document(name):
+    for _ in range(3):
+        adb("shell", "uiautomator", "dump", "/sdcard/view.xml")
+        xml = adb("exec-out", "cat", "/sdcard/view.xml")
+        (out / (name + ".xml")).write_bytes(xml)
+        for node in ET.fromstring(xml).iter("node"):
+            if name in (node.get("text", ""), node.get("content-desc", "")):
+                left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+                tap((left + right) / 2, (top + bottom) / 2)
+                return True
+        time.sleep(1)
+    return False
+
+
+adb("shell", "am", "start", "-W", "-n", package + "/com.godot.game.GodotAppLauncher")
+time.sleep(10)
+w, h = capture("home")
+assert w > h, "Expected landscape"
+scale = min(w / 1600, h / 900)
+
+
+def game(x, y):
+    tap(w / 2 + (x - 800) * scale, h / 2 + (y - 450) * scale)
+
+
+game(161, 571)
+capture("arcade")
+game(318, 587)
+time.sleep(2)
+capture("picker")
+if not document("orbit.zip"):
+    assert document("Show roots") or document("Show navigation drawer")
+    assert document("Downloads")
+    assert document("orbit.zip")
+time.sleep(3)
+capture("installed")
+game(318, 587)
+capture("trust")
+game(634, 522)
+time.sleep(2)
+capture("plugin")
+logs = adb("logcat", "-d").decode(errors="replace")
+assert "AFTERHOURS_PLUGIN_STARTED orbit" in logs, "Orbit did not start"
+adb("shell", "input", "keyevent", "KEYCODE_HOME")
+time.sleep(2)
+adb("shell", "am", "start", "-W", "-n", package + "/com.godot.game.GodotAppLauncher")
+time.sleep(2)
+capture("resumed")
+print("ANDROID_ARCADE_OK")

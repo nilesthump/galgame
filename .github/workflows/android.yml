@@ -1,0 +1,86 @@
+name: Android
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['src/**', 'tests/**', 'tools/android/**', '.github/workflows/android.yml', 'content/**', 'assets/**', 'expansions/**', '*.csproj', '*.godot', 'export_presets.cfg']
+  push:
+    branches: [main]
+    paths: ['src/**', 'tests/**', 'tools/android/**', '.github/workflows/android.yml', 'content/**', 'assets/**', 'expansions/**', '*.csproj', '*.godot', 'export_presets.cfg']
+
+permissions:
+  contents: read
+
+jobs:
+  verify-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Prepare Android Studio SDK and Godot 4.8 .NET
+        run: |
+          set -euo pipefail
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          sdkmanager 'build-tools;36.1.0' 'platforms;android-36' 'platform-tools' 'emulator' 'system-images;android-34;default;x86_64'
+          base=Godot_v4.8-stable_mono
+          url=https://github.com/godotengine/godot/releases/download/4.8-stable
+          dest="$HOME/.local/share/godot/export_templates/4.8.stable.mono"
+          mkdir -p "$dest" "$HOME/.config/godot"
+          cd "$RUNNER_TEMP"
+          curl -fLsS --retry 3 "$url/${base}_linux_x86_64.zip" -o editor.zip
+          curl -fLsS --retry 3 "$url/${base}_export_templates.tpz" -o templates.tpz
+          echo '1f1c74707951bb597000bdeaabf5b2ce3df30db558abb5c6a8acd626893bd2cce17b53bca544e1f5ef7431e24670195220e77c236cf4c6eb84e07b0dd337ca6c  editor.zip' | sha512sum -c -
+          echo '50110c0834c8a5bd183aba85842d6836798084f22f25874d8289f2a4605e2192b732aba35d9298deb46314765f36f8461526fa655f0660fc58495535b130992c  templates.tpz' | sha512sum -c -
+          unzip -q editor.zip
+          unzip -qj templates.tpz 'templates/android*.apk' templates/version.txt templates/icudt_godot.dat -d "$dest"
+          echo "GODOT=$RUNNER_TEMP/${base}_linux_x86_64/${base}_linux.x86_64" >> "$GITHUB_ENV"
+          cat > "$HOME/.config/godot/editor_settings-4.8.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          SETTINGS
+      - name: Test core and build offline packages
+        run: |
+          dotnet run --project tests/Checks.csproj -- .
+          python3 tools/android/build.py --test --x64 --code "$GITHUB_RUN_NUMBER"
+          python3 tools/android/build.py --test --code "$GITHUB_RUN_NUMBER"
+      - name: Start Android, open the arcade and import a real ZIP
+        timeout-minutes: 9
+        run: |
+          set -euo pipefail
+          sudo chown "$USER" /dev/kvm
+          echo no | avdmanager create avd --force --name game --package 'system-images;android-34;default;x86_64' --device pixel_6
+          mkdir -p out/android
+          "$ANDROID_HOME/emulator/emulator" -avd game -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 2 >out/android/emulator.log 2>&1 &
+          timeout 200 adb wait-for-device
+          for i in {1..100}; do
+            if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 2
+          done
+          adb shell input keyevent 82
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 1
+          adb install dist/*x86_64-test.apk
+          zip -q out/orbit.zip expansions/orbit/{manifest.json,main.gd}
+          adb push out/orbit.zip /sdcard/Download/orbit.zip
+          python3 tools/android/smoke.py
+      - name: Collect emulator logs
+        if: always()
+        run: |
+          mkdir -p out/android
+          timeout 10 adb logcat -d >out/android/logcat.txt || true
+          tail -30 out/android/emulator.log || true
+          grep -iE 'godot|afterhours|fatal exception' out/android/logcat.txt | tail -80 || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-checks
+          path: out/android
+          retention-days: 5

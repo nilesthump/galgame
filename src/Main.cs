@@ -24,7 +24,9 @@ public partial class Main : Control
     private Cabinet _cabinet;
     private bool _smoke;
     private string _root;
-    private string T(string key) => _words.GetValueOrDefault(key, key);
+    private bool IsMobileLayout { get; set; }
+    private string T(string key) => IsMobileLayout && _words.TryGetValue("mobile." + key, out var text)
+        ? text : _words.GetValueOrDefault(key, key);
     private string F(string key, params object[] args) => string.Format(T(key), args);
     private enum Page { Home, Game, Signature, Prompt, Ending, Log, Arcade, Plugin, Saves, Settings, Gallery, Movie, Screenshot, Confirm, Fatal }
     private Page _page;
@@ -37,6 +39,14 @@ public partial class Main : Control
         _root = OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://") :
             Path.GetDirectoryName(OS.GetExecutablePath());
         var args = OS.GetCmdlineUserArgs();
+        IsMobileLayout = OS.HasFeature("android") || (OS.HasFeature("editor") && args.Contains("--mobile-preview"));
+        if (IsMobileLayout)
+        {
+            GetTree().QuitOnGoBack = false;
+            GetWindow().ContentScaleAspect = Window.ContentScaleAspectEnum.Expand;
+            GetViewport().SizeChanged += UpdateMobileLayout;
+            UpdateMobileLayout();
+        }
         bool pluginCheck = args.FirstOrDefault() == "--plugin-check" && DisplayServer.GetName() == "headless";
         _smoke = pluginCheck || args.Contains("--smoke");
         _saves = new Saves(_smoke ? Directory.CreateTempSubdirectory("ah-check-").FullName :
@@ -51,11 +61,13 @@ public partial class Main : Control
             FontNames = ["Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "SimHei"] }};
         try
         {
+            if (OS.HasFeature("android")) InitializeMobileContent();
+            else if (IsMobileLayout) _mobileExpansions = ProjectSettings.GlobalizePath("user://expansions");
             _words = Book.Read<Dictionary<string,string>>(Path.Combine(_root,"content","ui.json"));
             GetWindow().Title = T("title");
             _book = Book.Open(_root, _words);
             LoadMusic();
-            if (_profile.Fullscreen) SetScreen();
+            if (!IsMobileLayout && _profile.Fullscreen) SetScreen();
             Home();
             GetTree().AutoAcceptQuit=false;
             if (pluginCheck) CheckPlugin(args[1], args[2]);
@@ -74,7 +86,7 @@ public partial class Main : Control
     }
 
     private List<Cartridge> Scan(Action<string> warning = null) =>
-        Catalog.Scan(_root, warning ?? (e => GD.PushWarning(e)));
+        Catalog.Scan(_root, warning ?? (e => GD.PushWarning(e)), _mobileExpansions);
 
     private void Smoke()
     {
@@ -115,22 +127,44 @@ public partial class Main : Control
         if (page != Page.Game) _auto = false;
     }
 
+    private readonly LinkedList<string> _recent = new();
+    private long _textureBytes;
+    private void TrackTexture(string key, Texture2D texture)
+    {
+        if (!IsMobileLayout) return;
+        if (!_recent.Remove(key)) _textureBytes += 4L * texture.GetWidth() * texture.GetHeight();
+        _recent.AddFirst(key);
+        while (_textureBytes > 64L * 1024 * 1024 && _recent.Count > 1)
+        {
+            string oldest = _recent.Last.Value;
+            _recent.RemoveLast();
+            _textures.Remove(oldest, out var previous);
+            _textureBytes -= 4L * previous.GetWidth() * previous.GetHeight();
+            // Active scene nodes may still hold this resource.
+        }
+    }
+
     private Texture2D Texture(string key)
     {
-        if (_textures.TryGetValue(key, out var tex)) return tex;
+        if (_textures.TryGetValue(key, out var tex)) { TrackTexture(key,tex); return tex; }
         var path = Path.Combine(_root,"assets", key + ".webp");
         using var image = new Image();
         if (image.LoadWebpFromBuffer(File.ReadAllBytes(path)) != Error.Ok) throw new InvalidDataException(path);
         if (_smoke && key.StartsWith("standing/", StringComparison.Ordinal) &&
             (image.DetectAlpha()==Image.AlphaMode.None || image.IsInvisible()))
             throw new InvalidDataException("Expected a transparent character cutout: " + path);
-        return _textures[key] = ImageTexture.CreateFromImage(image);
+        _textures[key] = tex = ImageTexture.CreateFromImage(image);
+        TrackTexture(key,tex);
+        return tex;
     }
 
     private TextureRect Picture(string key, int x=0,int y=0,int w=Width,int h=Height)
     {
         var pic = new TextureRect { Texture=Texture(key), ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode=TextureRect.StretchModeEnum.KeepAspectCovered };
+        if (IsMobileLayout && x==0 && y==0 && w==Width && h==Height &&
+            (key=="art/title" || key.StartsWith("art/cg_") || key.StartsWith("art/still_")))
+            pic.Name="FramedArt";
         return Put(pic,x,y,w,h);
     }
 
@@ -140,6 +174,8 @@ public partial class Main : Control
         _surface.AddChild(item);
         item.Position = new(x,y);
         item.Size = new(w,h);
+        if (IsMobileLayout && x==0 && y==0 && w==Width && h==Height && item is Godot.Panel or TextureRect)
+            CoverMobileBackground(item);
         return item;
     }
 
@@ -251,6 +287,32 @@ public partial class Main : Control
 
     public override void _Notification(int what)
     {
+        if (IsMobileLayout && _surface != null && IsInsideTree())
+        {
+            if (what==NotificationWMGoBackRequest)
+            {
+                if (_cabinet != null) _cabinet.Pause();
+                else if (_plugin != null) TogglePluginPause();
+                else if (_page==Page.Game) Settings();
+                else if (_page==Page.Home) Confirm(T("mobileQuit"), Quit, Home);
+                else _escape?.Invoke();
+                return;
+            }
+            if (what==NotificationApplicationPaused)
+            {
+                _cabinet?.Pause();
+                if (_plugin != null && !_pauseMask.Visible) TogglePluginPause();
+                if (_auto) { _auto=false; ShowLine(true); }
+                Save(0);
+                Persist();
+                GetTree().Paused = true;
+            }
+            if (what==NotificationApplicationResumed)
+            {
+                GetTree().Paused = false;
+                UpdateMobileLayout();
+            }
+        }
         if (what==NotificationApplicationFocusOut && _plugin!=null && !_pauseMask.Visible) TogglePluginPause();
         if (what==NotificationWMCloseRequest && !GetTree().AutoAcceptQuit) Quit();
     }

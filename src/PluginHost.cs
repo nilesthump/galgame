@@ -73,6 +73,7 @@ public partial class Main
         _pauseMask.Hide();
         Cue("arcade");
         game.Call("start", Json.ParseString(cart.PluginInfoJson()));
+        GD.Print("AFTERHOURS_PLUGIN_STARTED ", cart.Id);
     }
 
     private void PluginError(Cartridge cart, bool fromStory, Exception ex)

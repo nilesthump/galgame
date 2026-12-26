@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
 using AfterHours.Arcade;
 using AfterHours.Core;
 using System.Text.Json;
@@ -13,6 +15,7 @@ try
     var carts = Catalog.Scan(root, error => throw new InvalidDataException(error));
     CheckArcade(carts);
     CheckPlugins();
+    CheckMobileFiles();
     var book = Book.Open(root, ui, carts.Select(c => c.Id));
     Require(Book.Open(root,ui).Nodes.Count == book.Nodes.Count, "runtime without installed games");
     bool rejected = false;
@@ -508,4 +511,65 @@ void CheckSaves(Book book)
     Require(disk.Read<Slot>(key)?.Current == snap.Current, "recover backup");
     File.WriteAllText(file+".bak","{");
     Require(disk.Read<Slot>(key) == null && !s.Restore(null), "both files damaged");
+}
+
+void CheckMobileFiles()
+{
+    var user = Path.Combine(temp, "phone");
+    string expansions = Path.Combine(user, "expansions");
+    static MemoryStream Zip(params (string path, string text)[] files)
+    {
+        var result = new MemoryStream();
+        using (var zip = new ZipArchive(result, ZipArchiveMode.Create, leaveOpen: true))
+            foreach (var (name, text) in files)
+            {
+                using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+                writer.Write(text);
+            }
+        result.Position = 0;
+        return result;
+    }
+
+    using var package = Zip(("content/ui.json", "{}"), ("content/story/index.json", "{}"),
+        ("content/arcade/cabinet.json", File.ReadAllText(Path.Combine(root,"content","arcade","cabinet.json"))),
+        ("content/arcade/cable/manifest.json", File.ReadAllText(Path.Combine(root,"content","arcade","cable","manifest.json"))));
+    string digest = Convert.ToHexString(SHA256.HashData(package.ToArray()));
+    string dir = MobileFiles.PrepareBase(user, digest, package.CopyTo);
+    Require(MobileFiles.PrepareBase(user, digest, _ => throw new Exception("cache missed")) == dir, "mobile cache");
+    bool failed = false;
+    try { MobileFiles.PrepareBase(user, new string('a', 64), s => s.WriteByte(0)); }
+    catch (InvalidDataException) { failed = true; }
+    Require(failed && Directory.Exists(dir), "failed update must retain mobile base");
+
+    const string manifest = """{"format":1,"id":"probe","kind":"gdscript","entry":"play.gd","title":"a","description":"b","instructions":["go"]}""";
+    List<Cartridge> Scan() => Catalog.Scan(dir, e => throw new Exception(e), expansions);
+    Cartridge Install(Stream source) => MobileFiles.Import(expansions, source, Scan().Select(c => c.Id));
+    Require(Scan().Count == 1 && !MobileFiles.CanRemove(expansions, Scan().Single()), "protect bundled games");
+    foreach (var prefix in new[] { "expansions/sample/", "sample/", "" })
+    {
+        using var zip = Zip((prefix + "manifest.json", manifest), (prefix + "play.gd", "extends Control"));
+        var cart = Install(zip);
+        Require(cart.Id == "probe" && Scan().Last().ReadScript() == "extends Control", "import + immediate rescan");
+        zip.Position = 0;
+        Require(Install(zip) == null && Scan().Count == 2, "duplicate must not replace");
+        MobileFiles.Remove(expansions, Scan().Last());
+        Require(Scan().Count == 1, "uninstall");
+    }
+    using var shadow = Zip(("manifest.json",manifest.Replace("probe","cable")),("play.gd","extends Control"));
+    Require(Install(shadow) == null, "import must not shadow a bundled game");
+    foreach (var bad in new[] {
+        Zip(("manifest.json",manifest)),
+        Zip(("manifest.json",manifest),("play.gd","a"),("../outside","bad")),
+        Zip(("manifest.json",manifest),("play.gd","a"),("PLAY.gd","b")),
+        Zip(("manifest.json",manifest),("play.gd","a"),("other/manifest.json",manifest)),
+        Zip(("manifest.json",manifest),("play.gd","a"),("..\\outside","bad")),
+        Zip(("manifest.json",manifest),("play.gd","a"),("/outside","bad")) })
+    {
+        failed = false;
+        try { Install(bad); }
+        catch (Exception ex) when (ex is InvalidDataException or IOException) { failed = true; }
+        bad.Dispose();
+        Require(failed && Scan().Count == 1 && !File.Exists(Path.Combine(user,"outside")), "invalid ZIP leaked into catalog");
+    }
+    Console.WriteLine("Mobile: offline cache, failed update, import, duplicate rejection, removal, unsafe ZIP");
 }

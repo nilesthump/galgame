@@ -44,6 +44,12 @@ public partial class Main
         string speaker=_run.Line[0];
         Color color=Accent(speaker);
         DrawScene(_run);
+        if (IsMobileLayout)
+        {
+            MobileDialogue(ep, speaker, color);
+            if (!instant && Rates[_profile.Speed] != 0) _speech.VisibleCharacters = 0;
+            return;
+        }
         Box(48,34,472,61,Glass,Edge,9);
         Box(48,48,5,33,Mint);
         Text(_run.Render(ep.Chapter),74,36,425,58,22,Ivory);
@@ -60,6 +66,25 @@ public partial class Main
         Btn(T("hide"),852,782,170,53,HideHud,size:19);
         Btn(T(_auto?"stop":"auto"),1040,782,170,53,ToggleAuto,size:19);
         Btn(T("next"),1270,782,230,53,Advance,true,22);
+    }
+
+    private void MobileDialogue(Episode ep, string speaker, Color color)
+    {
+        Box(28,24,515,77,Glass,Edge,13);
+        Box(28,41,6,43,Mint);
+        Text(_run.Render(ep.Chapter),56,25,465,75,28,Ivory);
+        Btn(T("options"),1382,24,190,90,Settings,size:30);
+        Box(28,544,1544,334,new("071425f4"),Edge,18);
+        Text(Speaker(speaker),76,554,840,61,35,color,bold:true);
+        Text(F("page",_run.At.Line+1,ep.Lines.Length),1310,557,218,54,25,Dim,true);
+        _speech=Text(_run.Render(_run.Line[1]),76,612,1448,130,37,Ivory,wrap:true);
+        Btn(T("prev"),53,755,195,98,_run.Past.Count>0 ? Undo : null,size:28);
+        Btn(T("save"),261,755,187,98,_run.Hero==null ? null : ()=>Slots(true),size:28);
+        Btn(T("load"),461,755,187,98,()=>Slots(false),size:28);
+        Btn(T("history"),661,755,187,98,()=>History(),size:28);
+        Btn(T("mobileHide"),861,755,148,98,HideHud,size:28);
+        Btn(T(_auto?"stop":"auto"),1022,755,200,98,ToggleAuto,size:28);
+        Btn(T("next"),1235,755,312,98,Advance,true,32);
     }
 
     private void ToggleAuto()
@@ -193,7 +218,7 @@ public partial class Main
         }
         Cue("arcade");
         _surface.Hide();
-        _cabinet=new Cabinet();
+        _cabinet=new Cabinet { TouchLayout = IsMobileLayout };
         AddChild(_cabinet);
         _cabinet.Start(c, score=>{
             CloseCabinet();
@@ -237,7 +262,7 @@ public partial class Main
         bool click=e is InputEventMouseButton {ButtonIndex:MouseButton.Left,Pressed:true};
         bool right=e is InputEventMouseButton {ButtonIndex:MouseButton.Right,Pressed:true};
         Key k=e is InputEventKey {Pressed:true,Echo:false} key ? key.Keycode : Key.None;
-        if(k==Key.F11) { ToggleScreen(); if(_page==Page.Settings) Settings(); return; }
+        if(!IsMobileLayout && k==Key.F11) { ToggleScreen(); if(_page==Page.Settings) Settings(); return; }
         if(_page==Page.Movie && (click || right || k is Key.Escape or Key.Enter or Key.Space)) { _escape(); return; }
         if(_page==Page.Screenshot && (click || k!=Key.None || right)) { _escape(); return; }
         if(k==Key.Escape || right)

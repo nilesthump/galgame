@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using AfterHours.Core;
+using AfterHours.Arcade;
 
 namespace AfterHours;
 
 public partial class Main
 {
+    private const int MobileGamesPerPage = 5;
     private int _bank;
 
     private void Menu(Page page,string heading,Action back)
@@ -45,6 +47,11 @@ public partial class Main
         Menu(Page.Arcade,T("arcade"),Home);
         int errors=0;
         var games=Scan(e=>{ GD.PushWarning(e); errors++; });
+        if (IsMobileLayout)
+        {
+            MobileArcade(games, bank, errors);
+            return;
+        }
         int count=Math.Max(1,(games.Count+3)/4);
         _bank=Math.Clamp(bank,0,count-1);
         Text(T("playing"),311,55,525,62,18,Mint);
@@ -65,6 +72,43 @@ public partial class Main
         }
         Text(errors==0?T("library"):F("warn",errors),90,775,810,55,20,errors==0?Dim:Gold,wrap:true);
         Pager(_bank,count,ArcadeMenu);
+    }
+
+    private void MobileArcade(List<Cartridge> games, int bank, int errors)
+    {
+        // Leave one of six identical hit targets for importing, even on full pages.
+        const int slots = MobileGamesPerPage, width = 456, height = 260;
+        int pages = Math.Max(1, (games.Count + slots - 1) / slots);
+        _bank = Math.Clamp(bank, 0, pages - 1);
+        Btn(T("reload"), 1063, 53, 215, 64, () => ArcadeMenu(_bank));
+        int i = 0;
+        (int, int) Tile(int n) => (90 + n % 3 * 483, 175 + n / 3 * 282);
+        foreach (var cart in games.Skip(slots * _bank).Take(slots))
+        {
+            var (x, y) = Tile(i++);
+            var accent = cart.External ? Gold : Mint;
+            var play = Btn("", x, y, width, height, () => StartCabinet(cart, false));
+            play.Name = "Play_" + cart.Id;
+            play.AccessibilityName = cart.Title;
+            Box(x + 23, y + 22, 7, 23, accent);
+            Text(T(cart.Kind == "gdscript" ? "plugin" : cart.External ? "extra" : "builtin"),
+                 x + 43, y + 13, 210, 42, 23, accent);
+            Text(F("best", _profile.Best.GetValueOrDefault(cart.Id)), x + 253, y + 13, 187, 42, 23, Dim, true);
+            Text(cart.Title, x + 22, y + 54, width - 44, 52, 32, Ivory, bold:true);
+            Text(cart.Description, x + 22, y + 102, width - 44, 84, 23, Dim, wrap:true);
+            Text(T("run"), x + 22, y + 192, 245, 48, 26, accent);
+            if (CanRemoveCartridge(cart))
+                Btn(T("importRemove"), x + 306, y + 180, 133, 68, () => RemoveCartridge(cart));
+        }
+        var (left, top) = Tile(i);
+        var add = Btn("", left, top, width, height, ImportCartridge);
+        add.Name = "ImportCartridge";
+        add.AccessibilityName = T("mobileImport");
+        Text(T("mobilePlus"), left, top + 20, width, 135, 100, Mint, true);
+        Text(T("mobileImport"), left, top + 156, width, 60, 31, Ivory, true);
+        Text(errors == 0 ? T("mobileLibrary") : F("warn", errors), 90, 770, 830, 72, 25,
+             errors == 0 ? Dim : Gold, wrap:true);
+        if (pages > 1) Pager(_bank, pages, ArcadeMenu);
     }
 
     private void Gallery()
@@ -194,8 +238,13 @@ public partial class Main
         }
         Row("volume",264,(_profile.Music*10)+"%",d=>{_profile.Music=Math.Clamp(_profile.Music+d,0,10);ChangeVolume();});
         Row("speed",382,T("speeds").Split('|')[_profile.Speed],d=>_profile.Speed=(_profile.Speed+d+4)%4);
-        Row("screen",500,T(_profile.Fullscreen?"on":"off"),d=>{_profile.Fullscreen=!_profile.Fullscreen;SetScreen();});
-        Text(T("keys"),109,650,1382,48,20,Dim,true);
+        if (IsMobileLayout)
+            Text(T("mobileKeys"),205,495,1190,92,26,Dim,true,true);
+        else
+        {
+            Row("screen",500,T(_profile.Fullscreen?"on":"off"),d=>{_profile.Fullscreen=!_profile.Fullscreen;SetScreen();});
+            Text(T("keys"),109,650,1382,48,20,Dim,true);
+        }
         if(_run!=null)
         {
             Btn(T("resume"),299,750,310,72,Return,true);

@@ -65,9 +65,10 @@ public partial class Main
             return;
         }
         if (_profile.Movies.Add(clip)) Persist();
-        Btn(T("movieSkip"),1364,816,180,54,Done,size:19);
+        if (IsMobileLayout) Btn(T("movieSkip"),1310,777,242,93,Done,size:31);
+        else Btn(T("movieSkip"),1364,816,180,54,Done,size:19);
         // Broken streams may never emit Finished.
-        GetTree().CreateTimer(15).Timeout+=() => {
+        GetTree().CreateTimer(15, processAlways:false).Timeout+=() => {
             if (closed) return;
             if (_smoke) GetTree().Quit(1);
             else Done();

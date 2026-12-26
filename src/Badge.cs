@@ -15,23 +15,39 @@ public partial class Main
         Box(0,0,Width,Height,new("041322aa"));
         var paper=new Color("fff5dc");
         var ink=new Color("142c37");
-        // The tag hangs from two strands on the door.
-        Box(753,-10,6,239,new("d3934f"),default,2);
-        Box(841,-10,6,239,new("f3c780"),default,2);
-        Box(377,168,858,610,new("02091499"),default,29);
-        Box(368,151,864,608,paper,Gold,26);
-        Box(369,152,862,124,ink,default,24);
-        Box(369,234,862,44,ink);
-        Box(717,177,166,25,new("04121e"),new("42616a"),12);
-        Box(744,178,24,17,new("dfac69"),default,8);
-        Box(832,178,24,17,new("dfac69"),default,8);
-        Text(T("badgeHeader"),420,205,760,62,29,Mint,true,bold:true);
-        Text(T("badgeField"),452,301,695,52,23,ink,true);
+        // Keep the field and both controls in one row above the landscape keyboard.
+        if (IsMobileLayout)
+        {
+            Box(88,24,1424,307,paper,Gold,24);
+            Box(89,25,1422,78,ink,default,22);
+            Box(89,70,1422,33,ink);
+            Text(T("badgeHeader"),134,29,1332,70,31,Mint,true,bold:true);
+            Text(T("badgeField"),123,128,105,91,30,ink,true);
+            Text(oldSlot ? T("badgeLegacy") : F("badgeGuide", Session.NameLimit),
+                140,239,1320,73,26,ink,true,wrap:true);
+        }
+        else
+        {
+            // The tag hangs from two strands on the door.
+            Box(753,-10,6,239,new("d3934f"),default,2);
+            Box(841,-10,6,239,new("f3c780"),default,2);
+            Box(377,168,858,610,new("02091499"),default,29);
+            Box(368,151,864,608,paper,Gold,26);
+            Box(369,152,862,124,ink,default,24);
+            Box(369,234,862,44,ink);
+            Box(717,177,166,25,new("04121e"),new("42616a"),12);
+            Box(744,178,24,17,new("dfac69"),default,8);
+            Box(832,178,24,17,new("dfac69"),default,8);
+            Text(T("badgeHeader"),420,205,760,62,29,Mint,true,bold:true);
+            Text(T("badgeField"),452,301,695,52,23,ink,true);
+            Text(oldSlot ? T("badgeLegacy") : F("badgeGuide",Session.NameLimit),
+                433,474,734,89,22,ink,true,wrap:true);
+        }
         var input=Put(new LineEdit {
             Name="BadgeName", MaxLength=Session.NameLimit, PlaceholderText=T("badgeHint"),
             Alignment=HorizontalAlignment.Center, KeepEditingOnTextSubmit=true,
             CaretBlink=true
-        },468,364,664,92);
+        },IsMobileLayout?246:468,IsMobileLayout?128:364,664,92);
         input.MouseFilter=MouseFilterEnum.Stop;
         input.AddThemeFontSizeOverride("font_size",36);
         input.AddThemeColorOverride("font_color",ink);
@@ -39,8 +55,6 @@ public partial class Main
         input.AddThemeColorOverride("caret_color",ink);
         input.AddThemeStyleboxOverride("normal",Style(new("fffcf4"),new("c6ba9c"),6));
         input.AddThemeStyleboxOverride("focus",Style(Colors.Transparent,new("24806f"),6));
-        Text(oldSlot ? T("badgeLegacy") : F("badgeGuide",Session.NameLimit),
-            433,474,734,89,22,ink,true,wrap:true);
         void Submit(string value)
         {
             if (_page!=Page.Signature || input.HasImeText()) return;
@@ -50,10 +64,20 @@ public partial class Main
                 input.GrabFocus();
                 return;
             }
+            if (IsMobileLayout) DisplayServer.VirtualKeyboardHide();
             signed(value.Trim());
         }
-        Btn(T("badgeSign"),716,600,412,81,()=>Submit(input.Text),true,27);
-        Btn(T("badgeBack"),472,600,222,81,cancel,size:22);
+        if (IsMobileLayout)
+        {
+            _escape = () => { DisplayServer.VirtualKeyboardHide(); cancel(); };
+            Btn(T("badgeSign"),1180,128,288,92,()=>Submit(input.Text),true,31);
+            Btn(T("badgeBack"),938,128,213,92,_escape,size:28);
+        }
+        else
+        {
+            Btn(T("badgeSign"),716,600,412,81,()=>Submit(input.Text),true,27);
+            Btn(T("badgeBack"),472,600,222,81,cancel,size:22);
+        }
         input.TextSubmitted+=Submit;
         input.GrabFocus();
         input.Edit();

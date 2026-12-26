@@ -12,3 +12,9 @@
 /out/
 .DS_Store
 Thumbs.db
+/bootstrap/
+*.keystore
+*.jks
+*.p12
+*.apk
+*.idsig

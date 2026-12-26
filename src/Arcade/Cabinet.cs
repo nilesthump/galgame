@@ -21,12 +21,14 @@ public partial class Cabinet : Control
     private int Score => _cable?.Score ?? _dash!.Score;
 
     private static readonly Rect2 Field = new(70, 160, 938, 628);
-    private static readonly Rect2 ActionBox = new(1060, 578, 470, 74);
-    private static readonly Rect2 RetryBox = new(1060, 670, 226, 60);
-    private static readonly Rect2 ExitBox = new(1304, 670, 226, 60);
+    private Rect2 ActionBox => new(1060, 578, 470, TouchLayout ? 96 : 74);
+    private Rect2 RetryBox => new(1060, TouchLayout ? 694 : 670, 226, TouchLayout ? 94 : 60);
+    private Rect2 ExitBox => new(1304, TouchLayout ? 694 : 670, 226, TouchLayout ? 94 : 60);
     private static readonly Color Ink = new("0b1925"), Deep = new("06111d"), Panel = new("102838");
     private static readonly Color Teal = new("58dfca"), Gold = new("ffba62"), Rose = new("fe7571");
     private static readonly Color Paper = new("e8f3f7"), Dim = new("91b3c1"), Edge = new("285062");
+
+    public bool TouchLayout { get; set; }
 
     public void Start(Cartridge cart, Action<int> completed)
     {
@@ -70,18 +72,23 @@ public partial class Cabinet : Control
         }
     }
 
+    public void Pause()
+    {
+        if (_mode == Mode.Playing) ActionPressed();
+    }
+
     public override void _Notification(int what)
     {
-        if (what == NotificationApplicationFocusOut && _mode == Mode.Playing) ActionPressed();
+        if (what == NotificationApplicationFocusOut) Pause();
     }
 
     public override void _Input(InputEvent e)
     {
         if (_mode == Mode.Closed || !IsVisibleInTree()) return;
         GetViewport().SetInputAsHandled();
-        if (e is InputEventMouse)
+        if (e is InputEventMouse mouse)
         {
-            _mouse = GetLocalMousePosition();
+            _mouse = GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
             bool click = e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left };
             if (click && ExitBox.HasPoint(_mouse)) Close(_mode == Mode.Win ? Score : 0);
             else if (click && RetryBox.HasPoint(_mouse)) Reset();
@@ -183,7 +190,7 @@ public partial class Cabinet : Control
     public override void _Draw()
     {
         if (_mode == Mode.Closed) return;
-        DrawRect(new Rect2(0, 0, 1600, 900), Ink);
+        DrawRect(TouchLayout ? GetGlobalTransformWithCanvas().AffineInverse() * GetViewportRect() : new Rect2(0, 0, 1600, 900), Ink);
         DrawRect(new Rect2(70, 49, 7, 72), Teal);
         Text(L("name"), 100, 66, 18, Teal);
         Text(_cart.Title, 98, 118, 39, Paper);
@@ -220,9 +227,12 @@ public partial class Cabinet : Control
         }, true);
         ButtonBox(RetryBox, "retry");
         ButtonBox(ExitBox, "exit");
-        Text(L("enterHint"), 1060, 778, 19, Dim, 470);
-        DrawLine(new(70, 826), new(1530, 826), Edge, 1);
-        Text(L("keys"), 70, 870, 20, Dim, 1460);
+        if (!TouchLayout)
+        {
+            Text(L("enterHint"), 1060, 778, 19, Dim, 470);
+            DrawLine(new(70, 826), new(1530, 826), Edge, 1);
+            Text(L("keys"), 70, 870, 20, Dim, 1460);
+        }
 
         if (_mode == Mode.Playing) return;
         DrawRect(Field, new Color(Deep, .60f));
