@@ -70,7 +70,7 @@ public partial class Main : Control
             _book = Book.Open(_root, _words);
             LoadMusic();
             if (!IsMobileLayout && _profile.Fullscreen) SetScreen();
-            Startup();
+            Home();
             GetTree().AutoAcceptQuit=false;
             if (pluginCheck) CheckPlugin(args[1], args[2]);
             else if (_smoke) Smoke();
@@ -332,7 +332,6 @@ public partial class Main : Control
             {
                 GetTree().Paused = false;
                 UpdateMobileLayout();
-                if (_pendingStorage != null) Callable.From(ResumeCleanup).CallDeferred();
             }
         }
         if (what==NotificationApplicationFocusOut && _plugin!=null && !_pauseMask.Visible) TogglePluginPause();

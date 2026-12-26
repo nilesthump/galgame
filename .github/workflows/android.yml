@@ -54,7 +54,20 @@ jobs:
           dotnet run --project tests/Checks.csproj -- .
           python3 tools/android/build.py --test --x64 --code "$GITHUB_RUN_NUMBER"
           python3 tools/android/build.py --test --code "$GITHUB_RUN_NUMBER"
-      - name: Test APK cleanup, play all three stage modes and import a real ZIP
+      - name: Check both APK manifests for shared storage permissions
+        run: |
+          set -euo pipefail
+          mkdir -p out/android
+          for arch in x86_64 arm64; do
+            manifest="out/android/manifest-$arch.xml"
+            apkanalyzer manifest print "dist/AfterHours-$(cat VERSION)-android-$arch-test.apk" > "$manifest"
+            grep -Fq 'android.permission.INTERNET' "$manifest"
+            if grep -E 'android\.permission\.(MANAGE|WRITE|READ)_EXTERNAL_STORAGE' "$manifest"; then
+              echo "Unexpected storage permission in $arch"
+              exit 1
+            fi
+          done
+      - name: Test first launch, cold start, three stage modes and ZIP import
         timeout-minutes: 12
         run: |
           set -euo pipefail

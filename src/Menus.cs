@@ -258,8 +258,6 @@ public partial class Main
         Box(240,506,1099,1,Edge);
         UpdateRow();
         Text(T(IsMobileLayout?"mobileKeys":"keys"),109,663,1382,55,IsMobileLayout?26:20,Dim,true);
-        if (_run == null && OS.HasFeature("android"))
-            Btn(T("apkCleanup"),582,750,436,72,RequestCleanup);
         if(_run!=null)
         {
             Btn(T("resume"),299,750,310,72,Return,true);

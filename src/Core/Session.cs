@@ -15,7 +15,9 @@ public sealed class Profile
     public HashSet<string> Movies { get; set; } = new();
     public Dictionary<string, int> Best { get; set; } = new();
     public Dictionary<string, int> StageBest { get; set; } = new();
-    public string InstallerPrompt { get; set; } = "";
+    // v2026.12.2 wrote this field. Accept it without storing it in new profiles.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string InstallerPrompt { get; set; }
     public const int StageCount = 6;
 
     public int StageScore(string id, int stage) =>

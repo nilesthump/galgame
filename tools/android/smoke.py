@@ -1,5 +1,6 @@
 """Run against a disposable Android Studio AVD with the test APK installed."""
 from pathlib import Path
+import hashlib
 import re
 import subprocess
 import time
@@ -23,7 +24,7 @@ def capture(name):
 
 
 def landscape(name, expected=package):
-    # Android settings, DocumentsUI and Godot can finish rotating at different times.
+    # DocumentsUI and Godot can finish rotating at different times.
     for _ in range(15):
         windows = adb("shell", "dumpsys", "window").decode(errors="replace")
         focus = next((line for line in windows.splitlines() if "mCurrentFocus=" in line), "")
@@ -67,25 +68,6 @@ def ui_tree(name):
     raise AssertionError("Cannot inspect " + name)
 
 
-def permission_switch(name, checked):
-    landscape(name, "com.android.settings")
-    for _ in range(3):
-        switches = [node for node in ui_tree(name).iter("node")
-                    if node.get("package") == "com.android.settings"
-                    and node.get("enabled") == "true"
-                    and node.get("checkable") == "true"
-                    # Settings also exposes the entire Compose row as a checkable View.
-                    and node.get("clickable") == "true"
-                    and ("switch" in node.get("class", "").lower()
-                         or "switch" in node.get("resource-id", "").lower()
-                         or any(child.get("text") == "Allow access to manage all files"
-                                for child in node.iter("node")))]
-        if len(switches) == 1 and switches[0].get("checked") == str(checked).lower():
-            return switches[0]
-        time.sleep(1)
-    raise AssertionError(f"Expected one permission switch, checked={checked} on {name}")
-
-
 def document(name):
     for _ in range(3):
         for node in ui_tree(name).iter("node"):
@@ -112,22 +94,11 @@ def pick_download(name, screenshot):
         assert document(name), name
 
 
-def await_marker(marker):
-    for _ in range(35):
-        if marker in adb("logcat", "-d", "-s", "godot:I").decode(errors="replace"):
-            time.sleep(2)
-            return
-        time.sleep(1)
-    capture("missing-" + marker)
-    raise AssertionError("No game log for " + marker)
-
-
 download = "/sdcard/Download/"
 version = Path("VERSION").read_text().strip()
 apk = Path("dist") / f"AfterHours-{version}-android-x86_64-test.apk"
 installer = f"AfterHours-{version}-android-arm64.apk"
-backup = installer + ".backup"
-assert apk.is_file(), apk
+expected_hash = hashlib.sha256(apk.read_bytes()).hexdigest()
 
 
 def downloads():
@@ -135,13 +106,21 @@ def downloads():
 
 
 before = downloads()
-assert not before.intersection({"wrong.apk", installer, backup}), "Use a clean test AVD"
+assert not before.intersection({"wrong.apk", installer}), "Use a clean test AVD"
 assert "orbit.zip" in before
 adb("shell", "echo invalid > /sdcard/Download/wrong.apk")
 subprocess.run(["adb", "push", str(apk), download + installer], timeout=90, check=True)
-adb("shell", "cp", download + installer, download + backup)
-fixtures = before | {"wrong.apk", installer, backup}
-assert downloads() == fixtures
+fixtures = before | {"wrong.apk", installer}
+
+
+def check_downloads():
+    assert downloads() == fixtures, "Game changed the Download directory"
+    assert adb("shell", "cat", download + "wrong.apk").strip() == b"invalid"
+    actual = adb("shell", "sha256sum", download + installer).decode().split()[0]
+    assert actual == expected_hash, "Game modified the downloaded APK"
+
+
+check_downloads()
 adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
 # Finish the AVD's initial rotation before creating the Godot rendering surface.
 adb("shell", "wm", "user-rotation", "lock", 1)
@@ -152,39 +131,16 @@ def game(x, y):
     tap(w / 2 + (x - 800) * scale, h / 2 + (y - 450) * scale)
 
 
-# Decline the first-run all-files access request. No download may change.
+# Neither a fresh install nor a cold start may require storage permission
+# or a document picker. Leave the screen untouched until the game is in focus.
 launch()
-permission_switch("cleanup-permission-first", False)
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
-time.sleep(3)
 w, h, scale = landscape("home")
-assert downloads() == fixtures, "Cleanup ran without permission"
-
-# A refusal must also persist across launches while access is still denied.
-adb("shell", "am", "force-stop", package)
-launch()
-w, h, scale = landscape("home-after-denial")
-assert downloads() == fixtures
-game(161, 645)
-capture("cleanup-settings")
-game(800, 786)
-tap_node(permission_switch("cleanup-permission-retry", False))
-permission_switch("cleanup-permission-granted", True)
-assert b"MANAGE_EXTERNAL_STORAGE: allow" in adb("shell", "cmd", "appops", "get", package, "MANAGE_EXTERNAL_STORAGE")
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
-await_marker("AFTERHOURS_APK_REMOVED")
-assert downloads() == fixtures - {installer}, "Unexpected Download contents"
-assert adb("shell", "cat", download + "wrong.apk").strip() == b"invalid"
-assert int(adb("shell", "stat", "-c", "%s", download + backup)) == apk.stat().st_size
-landscape("cleanup-complete")
-
-# The same installed build must not reopen Android settings on another cold start.
+check_downloads()
 adb("shell", "am", "force-stop", package)
 launch()
 w, h, scale = landscape("home-restarted")
-assert downloads() == fixtures - {installer}
-adb("shell", "rm", download + "wrong.apk", download + backup)
-print("ANDROID_CLEANUP_OK")
+check_downloads()
+print("ANDROID_DOWNLOADS_UNCHANGED")
 
 # Exercise the explicit network check. A rate limit or offline runner must
 # still let the player leave settings and play the arcade.
@@ -215,6 +171,10 @@ for name, x in (("cable", 318), ("dash", 800), ("tide", 1284)):
     capture(name + "-new")
     game(1407, 743)
     game(1411, 85)
+# Remove only the fixtures created above so Orbit stays visible in DocumentsUI.
+check_downloads()
+adb("shell", "rm", download + "wrong.apk", download + installer)
+assert downloads() == before
 game(318, 587)
 pick_download("orbit.zip", "picker")
 time.sleep(7)

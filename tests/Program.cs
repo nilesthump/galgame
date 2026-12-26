@@ -19,7 +19,6 @@ try
     CheckStages();
     CheckPlugins();
     CheckMobileFiles();
-    CheckInstallerCleanup();
     var book = Book.Open(root, ui, carts.Select(c => c.Id));
     Require(Book.Open(root,ui).Nodes.Count == book.Nodes.Count, "runtime without installed games");
     bool rejected = false;
@@ -396,6 +395,15 @@ static void CheckFreePlay(List<Cartridge> carts)
 void CheckStages()
 {
     var disk = new Saves(temp);
+    Require(disk.Write("previous-mobile-profile", new {
+        InstallerPrompt = "v2026.12.2/5", Endings = new[] { "gpt" }, Music = 4,
+        StageBest = new Dictionary<string,int> { ["relay:1"] = 96 }
+    }), "write v2026.12.2 profile");
+    var previous = disk.Read<Profile>("previous-mobile-profile");
+    Require(previous != null && previous.Music == 4 && previous.Endings.Contains("gpt") &&
+            previous.StageScore("relay", 1) == 96 && disk.Write("previous-mobile-profile", previous) &&
+            !File.ReadAllText(Path.Combine(temp,"previous-mobile-profile.json")).Contains("installerPrompt"),
+            "preserve progress and retire the Android cleanup marker");
     Require(disk.Write("arcade-profile", new { Best = new { cable = 100 } }), "legacy arcade score");
     var p = disk.Read<Profile>("arcade-profile");
     Require(p.Best["cable"] == 100 && p.Cleared("cable") == 0 && p.StageBest.Count == 0,
@@ -748,60 +756,6 @@ void CheckSaves(Book book)
     Require(disk.Read<Slot>(key)?.Current == snap.Current, "recover backup");
     File.WriteAllText(file+".bak","{");
     Require(disk.Read<Slot>(key) == null && !s.Restore(null), "both files damaged");
-}
-
-void CheckInstallerCleanup()
-{
-    var dir = Directory.CreateDirectory(Path.Combine(temp, "Download")).FullName;
-    var installed = Path.Combine(temp, "base.apk");
-    var bytes = new byte[65539];
-    new Random(17).NextBytes(bytes);
-    File.WriteAllBytes(installed, bytes);
-    const string name = "AfterHours-v2026.12.2-android-arm64";
-    string Copy(string title)
-    {
-        string path = Path.Combine(dir, title);
-        File.Copy(installed, path);
-        return path;
-    }
-    bool Remove() => MobileFiles.RemoveInstaller(dir, installed);
-    string wrong = Path.Combine(dir, name + ".apk");
-    File.WriteAllText(wrong, "unrelated");
-    string close = Copy(name + " (1).apk");
-    bytes[^1] ^= 1;
-    File.WriteAllBytes(close, bytes);
-    var nested = Directory.CreateDirectory(Path.Combine(dir, "subfolder")).FullName;
-    string hidden = Copy(Path.Combine(nested, name + ".apk"));
-    string other = Copy("archive.apk.zip");
-    Require(!Remove() && File.ReadAllText(wrong) == "unrelated" && File.ReadAllBytes(close).SequenceEqual(bytes) &&
-            File.Exists(hidden) && File.Exists(other), "never delete mismatched, nested or non-APK files");
-    string renamed = Copy("my download.APK");
-    string newest = Copy(name + "(2).apk");
-    string older = Copy(name + " (3).apk");
-    File.SetLastWriteTimeUtc(older, DateTime.UtcNow.AddDays(-2));
-    File.SetLastWriteTimeUtc(newest, DateTime.UtcNow.AddDays(-1));
-    Require(!MobileFiles.RemoveInstaller("relative", installed) && !MobileFiles.RemoveInstaller(installed, installed) &&
-            !MobileFiles.RemoveInstaller(dir, Path.Combine(temp, "missing.apk")) &&
-            !MobileFiles.RemoveInstaller(dir, "invalid\0path") && File.Exists(newest), "invalid APK cleanup paths");
-    if (!OperatingSystem.IsWindows())
-    {
-        var fileLink = File.CreateSymbolicLink(Path.Combine(dir, name + " (4).apk"), installed);
-        var dirLink = Directory.CreateSymbolicLink(Path.Combine(temp, "linked-downloads"), dir);
-        Require(!MobileFiles.RemoveInstaller(dirLink.FullName, installed) &&
-                !MobileFiles.RemoveInstaller(dir, fileLink.FullName) && File.Exists(newest), "no linked paths");
-    }
-    Require(Remove() && !File.Exists(newest) && File.Exists(older) && File.Exists(renamed),
-        "prefer newest official copy, remove exactly one");
-    Require(Remove() && !File.Exists(older) && File.Exists(renamed), "official copy before renamed package");
-    Require(Remove() && !File.Exists(renamed) && !Remove() && File.Exists(installed) &&
-            File.Exists(hidden) && File.Exists(other), "renamed matching APK and idempotent cleanup");
-    if (!OperatingSystem.IsWindows())
-        Require(File.Exists(Path.Combine(dir, name + " (4).apk")), "leave installer symlinks intact");
-    File.Delete(wrong);
-    Copy(name + ".apk");
-    Require(Remove() && !File.Exists(wrong) && !MobileFiles.RemoveInstaller(temp, installed) &&
-            File.Exists(installed), "official APK and protect installed source");
-    Console.WriteLine("Android installer cleanup: matching bytes, top-level only, copy priority and invalid paths");
 }
 
 void CheckMobileFiles()
