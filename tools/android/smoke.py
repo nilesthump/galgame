@@ -29,20 +29,29 @@ def tap(x, y):
 
 def document(name):
     for _ in range(3):
-        adb("shell", "uiautomator", "dump", "/sdcard/view.xml")
-        xml = adb("exec-out", "cat", "/sdcard/view.xml")
+        try:
+            adb("shell", "rm", "-f", "/sdcard/view.xml")
+            adb("shell", "uiautomator", "dump", "--compressed", "/sdcard/view.xml")
+            xml = adb("exec-out", "cat", "/sdcard/view.xml")
+            tree = ET.fromstring(xml)
+        except (subprocess.SubprocessError, ET.ParseError):
+            # DocumentsUI replaces its accessibility tree after rotation.
+            time.sleep(1)
+            continue
         (out / (name + ".xml")).write_bytes(xml)
-        for node in ET.fromstring(xml).iter("node"):
+        for node in tree.iter("node"):
             if name in (node.get("text", ""), node.get("content-desc", "")):
                 left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
                 tap((left + right) / 2, (top + bottom) / 2)
                 return True
+        if name not in ("orbit.zip", "Download", "Downloads"): return False
         time.sleep(1)
     return False
 
 
+adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
 adb("shell", "am", "start", "-W", "-n", package + "/com.godot.game.GodotAppLauncher")
-time.sleep(10)
+time.sleep(16)
 w, h = capture("home")
 assert w > h, "Expected landscape"
 scale = min(w / 1600, h / 900)
@@ -55,13 +64,15 @@ def game(x, y):
 game(161, 571)
 capture("arcade")
 game(318, 587)
-time.sleep(2)
+time.sleep(7)
 capture("picker")
-if not document("orbit.zip"):
+if document("Download"):
+    assert document("orbit.zip")
+elif not document("orbit.zip"):
     assert document("Show roots") or document("Show navigation drawer")
     assert document("Downloads")
     assert document("orbit.zip")
-time.sleep(3)
+time.sleep(7)
 capture("installed")
 game(318, 587)
 capture("trust")

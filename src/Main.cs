@@ -64,6 +64,7 @@ public partial class Main : Control
             if (OS.HasFeature("android")) InitializeMobileContent();
             else if (IsMobileLayout) _mobileExpansions = ProjectSettings.GlobalizePath("user://expansions");
             _words = Book.Read<Dictionary<string,string>>(Path.Combine(_root,"content","ui.json"));
+            if (OS.HasFeature("android")) ConfigureFontFallback(Theme.DefaultFont, T("title"));
             GetWindow().Title = T("title");
             _book = Book.Open(_root, _words);
             LoadMusic();

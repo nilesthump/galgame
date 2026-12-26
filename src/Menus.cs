@@ -104,7 +104,9 @@ public partial class Main
         var add = Btn("", left, top, width, height, ImportCartridge);
         add.Name = "ImportCartridge";
         add.AccessibilityName = T("mobileImport");
-        Text(T("mobilePlus"), left, top + 20, width, 135, 100, Mint, true);
+        // Draw the symbol independently of the system font's full-width glyphs.
+        Box(left + width / 2 - 40, top + 86, 80, 10, Mint, radius:5);
+        Box(left + width / 2 - 5, top + 51, 10, 80, Mint, radius:5);
         Text(T("mobileImport"), left, top + 156, width, 60, 31, Ivory, true);
         Text(errors == 0 ? T("mobileLibrary") : F("warn", errors), 90, 770, 830, 72, 25,
              errors == 0 ? Dim : Gold, wrap:true);

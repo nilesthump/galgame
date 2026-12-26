@@ -4,6 +4,27 @@ namespace AfterHours;
 
 public partial class Main
 {
+    private static void ConfigureFontFallback(Font font, string title)
+    {
+        // Android can select a Latin font for isolated CJK punctuation. Resolve
+        // the Chinese font once and include punctuation in the same fallback.
+        if (string.IsNullOrEmpty(title)) return;
+        var paths = OS.GetSystemFontPathForText("sans-serif", title, "zh-CN", "Hani");
+        foreach (var path in paths)
+        {
+            var file = new FontFile();
+            if (file.LoadDynamicFont(path) != Error.Ok || !file.HasChar(title[0]) || !file.HasChar(0x3002)) continue;
+            Font cjk = file;
+            for (int i = 0; i < file.GetFaceCount(); ++i)
+            {
+                var face = new FontVariation { BaseFont = file, VariationFaceIndex = i };
+                if (face.GetFontName().EndsWith(" SC")) { cjk = face; break; }
+            }
+            font.Fallbacks = new Godot.Collections.Array<Font> { cjk };
+            break;
+        }
+    }
+
     // Content coordinates stay at 1600 x 900 even for third-party cartridges.
     // Backgrounds use the whole viewport. The interactive canvas fits the safe area.
     private Rect2 _mobileBounds = new(0, 0, Width, Height);
