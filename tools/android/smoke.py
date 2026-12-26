@@ -91,3 +91,12 @@ adb("shell", "am", "start", "-W", "-n", package + "/com.godot.game.GodotAppLaunc
 time.sleep(2)
 capture("resumed")
 print("ANDROID_ARCADE_OK")
+
+# Keep the launcher mask and scale visible for review alongside the game captures.
+adb("shell", "settings", "put", "system", "user_rotation", 0)
+adb("shell", "input", "keyevent", "KEYCODE_HOME")
+time.sleep(3)
+adb("shell", "input", "swipe", min(w, h) // 2, round(max(w, h) * .8),
+    min(w, h) // 2, round(max(w, h) * .1), 350)
+time.sleep(2)
+(out / "launcher.png").write_bytes(adb("exec-out", "screencap", "-p"))

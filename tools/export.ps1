@@ -62,7 +62,7 @@ try {
     [void][IO.Directory]::CreateDirectory("$project/expansions")
     [void][IO.Directory]::CreateDirectory("$project/tests")
     foreach ($item in @('AfterHours.csproj', 'AfterHours.sln', 'project.godot', 'export_presets.cfg',
-                        'Main.tscn', 'icon.svg', 'icon.svg.import', 'src', 'content', 'assets', 'credits')) {
+                        'Main.tscn', 'icon.png', 'icon.png.import', 'icon.ico', 'src', 'content', 'assets', 'credits')) {
         Copy-Item -LiteralPath (Join-Path $root $item) -Destination $project -Recurse -Force
     }
     # The Android preset starts adb with the staging folder as its working
@@ -83,6 +83,7 @@ try {
     $exe = Join-Path $out 'AfterHours.exe'
     Invoke-GameProcess $GodotExe 'import' @('--path', $project, '--import')
     Invoke-GameProcess $GodotExe 'export' @('--path', $project, '--export-release', 'Windows Desktop', $exe)
+    & "$PSScriptRoot/check-windows-icon.ps1" -Exe $exe
     $data = 'data_AfterHours_windows_x86_64'
     foreach ($name in @('AfterHours.exe', 'AfterHours.pck', "$data/AfterHours.dll", "$data/AfterHours.runtimeconfig.json",
                        "$data/GodotSharp.dll", "$data/coreclr.dll", "$data/hostfxr.dll")) {

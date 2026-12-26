@@ -52,7 +52,7 @@ pwsh -File tools/protect-main.ps1
 
 版本号为 `vYYYY.MM.PATCH`。月份补齐两位，每月首版从 `.0` 起，同月修订依次递增。以 [VERSION](../VERSION) 为准。常规发布创建新标签，历史版本保留。只有明确要求同版本重打包时才使用下方的替换步骤。
 
-1. 更新 `VERSION`、[project.godot](../project.godot) 的 `config/version`、[首页](../README.md) 和[展示页](../site/index.html)的版本及下载地址，撰写 `docs/releases/<版本>.md`。示例见 [v2026.12.0](releases/v2026.12.0.md)。
+1. 更新 `VERSION`、[project.godot](../project.godot) 的 `config/version`、[Windows 导出配置](../export_presets.cfg) 的四段式文件及产品版本、[首页](../README.md) 和[展示页](../site/index.html)的版本及下载地址，撰写 `docs/releases/<版本>.md`。示例见 [v2026.12.0](releases/v2026.12.0.md)。
 2. 按[总体架构的验证清单](architecture.md)核对变化。用 [Game footage](../.github/workflows/footage.yml) 录制并检查预告，更新 `site/captures/` 的四张实机截图。保留角色标志性饰品，检查镜头内没有男主。
 3. 由所有者推送到 `main`，或通过 PR 合入。**发布提交的完整提交信息必须只有一行**，例如 `Release v2026.12.0`。普通提交、PR 验证或手动运行 Windows 工作流不会创建版本。
 4. [Windows 工作流](../.github/workflows/ci.yml)并行执行导出安装测试和实机录制，两项都通过才给当前提交打标签。发布作业下载同一次运行的产物，为两个 ZIP 加版本名，连同安装程序、实机 MP4、`SHA256SUMS.txt` 上传至 Release。随后调用 [Pages](../.github/workflows/pages.yml) 从该 Release 取回预告，核对 SHA-256，部署到[项目站点](https://nilesthump.github.io/galgame/)。

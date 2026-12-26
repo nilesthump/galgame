@@ -54,7 +54,8 @@ def build(args):
         project = work / "game"
         project.mkdir()
         shutil.copytree(root / "src", project / "src")
-        for f in ["AfterHours.csproj", "AfterHours.sln", "project.godot", "Main.tscn", "icon.svg", "icon.svg.import"]:
+        for f in ["AfterHours.csproj", "AfterHours.sln", "project.godot", "Main.tscn",
+                  "icon.png", "icon.png.import", "icon-android.png", "icon-android.png.import"]:
             shutil.copyfile(root / f, project / f)
         preset = (root / "export_presets.cfg").read_text(encoding="utf-8")
         preset = re.sub(r"(?m)^version/code=.*$", f"version/code={args.code}", preset)

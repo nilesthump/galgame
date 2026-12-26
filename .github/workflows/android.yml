@@ -3,10 +3,10 @@ name: Android
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['src/**', 'tests/**', 'tools/android/**', '.github/workflows/android.yml', 'content/**', 'assets/**', 'expansions/**', '*.csproj', '*.godot', 'export_presets.cfg']
+    paths: ['src/**', 'tests/**', 'tools/android/**', '.github/workflows/android.yml', 'content/**', 'assets/**', 'expansions/**', '*.csproj', '*.godot', 'icon*.png', 'icon*.png.import', 'export_presets.cfg']
   push:
     branches: [main]
-    paths: ['src/**', 'tests/**', 'tools/android/**', '.github/workflows/android.yml', 'content/**', 'assets/**', 'expansions/**', '*.csproj', '*.godot', 'export_presets.cfg']
+    paths: ['src/**', 'tests/**', 'tools/android/**', '.github/workflows/android.yml', 'content/**', 'assets/**', 'expansions/**', '*.csproj', '*.godot', 'icon*.png', 'icon*.png.import', 'export_presets.cfg']
 
 permissions:
   contents: read

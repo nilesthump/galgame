@@ -19,6 +19,8 @@ VIAddVersionKey "FileDescription" "${Product} · Windows x64"
 VIAddVersionKey "FileVersion" "${FileVersion}"
 VIAddVersionKey "LegalCopyright" "nilesthump"
 
+!define MUI_ICON "icon.ico"
+!define MUI_UNICON "icon.ico"
 !define MUI_ABORTWARNING
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -40,7 +42,7 @@ Section
     File /r "payload\*"
     SetOutPath "$INSTDIR"
     WriteUninstaller "$INSTDIR\Uninstall.exe"
-    CreateShortcut "$SMPROGRAMS\${Product}.lnk" "$INSTDIR\AfterHours.exe"
+    CreateShortcut "$SMPROGRAMS\${Product}.lnk" "$INSTDIR\AfterHours.exe" "" "$INSTDIR\AfterHours.exe" 0
     WriteRegStr HKCU "${UninstallKey}" "DisplayName" "${Product}"
     WriteRegStr HKCU "${UninstallKey}" "DisplayVersion" "${VersionTag}"
     WriteRegStr HKCU "${UninstallKey}" "DisplayIcon" "$INSTDIR\AfterHours.exe"

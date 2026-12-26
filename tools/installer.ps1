@@ -66,6 +66,7 @@ function Test-Installer {
         if (!(Test-Path -LiteralPath $link) -or (Get-ItemPropertyValue $key DisplayVersion) -cne $Version) {
             throw 'Missing shortcut or incorrect version registration.'
         }
+        & "$PSScriptRoot/check-windows-icon.ps1" -Exe $uninstall
         foreach ($file in $files) {
             $target = Join-Path $app $file
             if ((Get-FileHash -LiteralPath $target).Hash -ne (Get-FileHash -LiteralPath (Join-Path $payload $file)).Hash) {
@@ -106,11 +107,12 @@ try {
         Sort-Object { $_.FullName.Length } -Descending |
         ForEach-Object { 'RMDir "$INSTDIR\' + [IO.Path]::GetRelativePath($payload, $_.FullName).Replace('/', '\') + '"' }
     Set-Content -LiteralPath "$stage/remove.nsh" -Value $remove -Encoding utf8BOM
-    Copy-Item -LiteralPath "$PSScriptRoot/installer.nsi" -Destination $stage
+    Copy-Item -LiteralPath "$PSScriptRoot/installer.nsi", "$root/icon.ico" -Destination $stage
     $compiler = Get-Compiler
     $opt = if ($IsWindows) { '/' } else { '-' }
     & $compiler "${opt}V2" "${opt}INPUTCHARSET" UTF8 "${opt}DVersionTag=$Version" "${opt}DFileVersion=$fileVersion" "$stage/installer.nsi"
     if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath "$stage/$name")) { throw 'Installer compilation failed.' }
+    & "$PSScriptRoot/check-windows-icon.ps1" -Exe "$stage/$name"
     if ($Verify) { Test-Installer }
     Move-Item -LiteralPath "$stage/$name" -Destination (Join-Path $dist $name) -Force
     Write-Host "Built dist/$name"
