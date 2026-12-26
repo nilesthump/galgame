@@ -1,0 +1,113 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+
+namespace AfterHours.Core;
+
+public record Position(string Node, int Line = 0);
+public record Slot(Position Current, List<Position> Past, DateTime Saved);
+public sealed class Profile
+{
+    public HashSet<string> Endings { get; set; } = new();
+    public Dictionary<string, int> Best { get; set; } = new();
+    public int Music { get; set; } = 5;
+    public int Speed { get; set; } = 2;
+    public bool Fullscreen { get; set; }
+}
+
+public sealed class Session(Book book, Profile profile)
+{
+    public Position At { get; private set; } = new(book.Start);
+    public Episode Current => book.Nodes[At.Node];
+    public string[] Line => Current.Lines[At.Line];
+    public bool Last => At.Line == Current.Lines.Length - 1;
+    private readonly List<Position> _past = new();
+    public IReadOnlyList<Position> Past => _past;
+    public IEnumerable<Option> Available => (Current.Choices ?? []).Where(p =>
+        p.Requires == null || p.Requires.All(profile.Endings.Contains));
+
+    private void Move(Position dest)
+    {
+        if (_past.Count >= 512) _past.RemoveAt(0);
+        _past.Add(At);
+        At = dest;
+    }
+
+    public bool Step()
+    {
+        if (!Last) Move(At with { Line = At.Line + 1 });
+        else if (Current.Next != null) Move(new(Current.Next));
+        else return false;
+        return true;
+    }
+
+    public void Choose(Option p)
+    {
+        if (!Last || !Available.Contains(p)) throw new InvalidOperationException();
+        Move(new(p.To));
+    }
+
+    public void Settle(bool won)
+    {
+        var game = Current.Arcade;
+        if (!Last || game == null) throw new InvalidOperationException();
+        Move(new(won ? game.Win : game.Lose));
+    }
+
+    public void Unlock()
+    {
+        if (!Last || Current.Ending == null) throw new InvalidOperationException();
+        profile.Endings.Add(Current.Ending.Id);
+    }
+
+    public bool Undo()
+    {
+        if (_past.Count == 0) return false;
+        At = _past[^1];
+        _past.RemoveAt(_past.Count - 1);
+        return true;
+    }
+
+    public Slot Snapshot() => new(At, new(_past), DateTime.Now);
+    public bool Restore(Slot data)
+    {
+        bool Ok(Position p) => p?.Node != null && book.Nodes.TryGetValue(p.Node, out var e)
+            && p.Line >= 0 && p.Line < e.Lines.Length;
+        if (data?.Past == null || !Ok(data.Current)) return false;
+        _past.Clear();
+        _past.AddRange(data.Past.Where(Ok).TakeLast(512));
+        At = data.Current;
+        return true;
+    }
+}
+
+public sealed class Saves(string folder)
+{
+    public static string Key(int index) => "slot-" + index;
+    public bool Exists(string name) => File.Exists(Path.Combine(folder, name + ".json"));
+    public T Read<T>(string name) where T : class
+    {
+        foreach (string suffix in new[]{".json", ".json.bak"})
+        {
+            try { return Book.Read<T>(Path.Combine(folder, name + suffix)); }
+            catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException or InvalidDataException) {}
+        }
+        return null;
+    }
+
+    public bool Write<T>(string name, T data)
+    {
+        string path = Path.Combine(folder, name + ".json");
+        try
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(data, Book.Format));
+            if (File.Exists(path)) File.Replace(path + ".tmp", path, path + ".bak");
+            else File.Move(path + ".tmp", path);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+}

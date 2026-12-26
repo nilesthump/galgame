@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+# Only validate what will be committed, including partially staged files.
+git diff --cached --check
+tree=$(mktemp -d "${TMPDIR:-/tmp}/afterhours.XXXXXXXX")
+trap 'rm -rf "$tree"' EXIT
+git checkout-index --all --prefix="$tree/"
+cd "$tree"
+dotnet build AfterHours.csproj --nologo
+dotnet run --project tests/Checks.csproj -- .

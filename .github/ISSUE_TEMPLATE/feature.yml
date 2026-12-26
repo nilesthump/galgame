@@ -1,0 +1,23 @@
+name: 改进建议
+description: 提议新增功能、调整操作或扩展卡带格式
+title: "[建议] "
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 你遇到了什么问题？
+      description: 请简述使用场景，以及现在需要做哪些额外操作。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 怎样算解决了？
+      description: 举个具体例子，说明你希望怎样操作、看到什么结果。
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: 兼容性
+      description: 如果涉及旧存档、现有卡带或文案格式，请说明需要保留的行为。

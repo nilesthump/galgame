@@ -1,0 +1,36 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-windows:
+    name: verify-windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}\.dotnet
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build, check content, export and run the Windows game
+        shell: pwsh
+        run: ./tools/export.ps1 -InstallGodot
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/AfterHours-win-x64.zip
+          if-no-files-found: error
+          archive: false

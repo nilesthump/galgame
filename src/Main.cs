@@ -1,0 +1,245 @@
+using Godot;
+using AfterHours.Arcade;
+using AfterHours.Core;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace AfterHours;
+
+public partial class Main : Control
+{
+    private const int Width = 1600, Height = 900;
+    private static readonly Color Gold = new("ffba62"), Mint = new("58dfca"),
+        Ivory = new("fff6e8"), Dim = new("aac7ce"), Navy = new("071324"), Panel = new("102538"),
+        Glass = new("0b1925ed"), Edge = new("2e4c60");
+    private readonly Dictionary<string, Texture2D> _textures = new();
+    private Dictionary<string,string> _words = new();
+    private Saves _saves;
+    private Profile _profile;
+    private Book _book;
+    private Session _run;
+    private AudioStreamPlayer _music;
+    private Control _surface;
+    private Cabinet _cabinet;
+    private bool _smoke;
+    private string _root;
+    private string T(string key) => _words.GetValueOrDefault(key, key);
+    private string F(string key, params object[] args) => string.Format(T(key), args);
+    private enum Page { Home, Game, Prompt, Ending, Log, Arcade, Saves, Settings, Gallery, Screenshot, Confirm, Fatal }
+    private Page _page;
+    private Action _escape;
+    private List<Episode> Endings => _book.Nodes.Values.Where(x => x.Ending != null).ToList();
+
+    public override void _Ready()
+    {
+        MouseFilter = MouseFilterEnum.Ignore;
+        _root = OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://") :
+            Path.GetDirectoryName(OS.GetExecutablePath());
+        _smoke = OS.GetCmdlineUserArgs().Contains("--smoke");
+        _saves = new Saves(_smoke ? Directory.CreateTempSubdirectory("ah-check-").FullName :
+            ProjectSettings.GlobalizePath("user://saves"));
+        _profile = _smoke ? new() : _saves.Read<Profile>("profile") ?? new();
+        _profile.Endings ??= new();
+        _profile.Best ??= new();
+        _profile.Speed = Math.Clamp(_profile.Speed, 0, 3);
+        _profile.Music = Math.Clamp(_profile.Music, 0, 10);
+        Theme = new Theme {DefaultFont = new SystemFont {
+            FontNames = ["Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "SimHei"] }};
+        _music = new AudioStreamPlayer();
+        AddChild(_music);
+        try
+        {
+            _words = Book.Read<Dictionary<string,string>>(Path.Combine(_root,"content","ui.json"));
+            GetWindow().Title = T("title");
+            _book = Book.Open(_root, _words, Scan().Select(c => c.Id));
+            var song = AudioStreamOggVorbis.LoadFromFile(Path.Combine(_root,"assets","loop.ogg"));
+            song.Loop = true;
+            _music.Stream = song;
+            ChangeVolume();
+            if (!_smoke) _music.Play();
+            if (_profile.Fullscreen) SetScreen();
+            Home();
+            if (_smoke) Smoke();
+        }
+        catch (Exception ex)
+        {
+            GD.PushError(ex.ToString());
+            if (_smoke) { GetTree().Quit(1); return; }
+            Screen(Page.Fatal);
+            Box(0,0,Width,Height,Navy);
+            Text(T("error"),90,160,1400,90,36,Gold);
+            Text(ex.Message,90,270,1400,420,25,Ivory,wrap:true);
+            Btn(T("quit"),90,730,200,60,Quit);
+        }
+    }
+
+    private List<Cartridge> Scan(Action<string> warning = null) =>
+        Catalog.Scan(_root, warning ?? (e => GD.PushWarning(e)));
+
+    private void Smoke()
+    {
+        foreach (var n in _book.Nodes.Values) Texture("art/" + n.Bg);
+        foreach (string k in _words.Keys.Where(k => k.StartsWith("who.") && k != "who." && k != "who.hero"))
+            Texture("faces/" + k[4..]);
+        StartGame();
+        Advance();
+        Slots(true);
+        Settings();
+        Gallery();
+        History();
+        ArcadeMenu();
+        foreach (var c in Scan()) { StartCabinet(c, false); CloseCabinet(); }
+        Home();
+        GD.Print("AFTERHOURS_OK");
+        GetTree().Quit();
+    }
+
+    private void Screen(Page page, Action back = null)
+    {
+        if (_surface != null) { _surface.Hide(); _surface.QueueFree(); }
+        _page = page;
+        _escape = back;
+        _surface = new Control { Size = new(Width,Height), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_surface);
+        _speech = null;
+        if (page != Page.Game) _auto = false;
+    }
+
+    private Texture2D Texture(string key)
+    {
+        if (_textures.TryGetValue(key, out var tex)) return tex;
+        var path = Path.Combine(_root,"assets", key + ".webp");
+        using var image = new Image();
+        if (image.LoadWebpFromBuffer(File.ReadAllBytes(path)) != Error.Ok) throw new InvalidDataException(path);
+        return _textures[key] = ImageTexture.CreateFromImage(image);
+    }
+
+    private TextureRect Picture(string key, int x=0,int y=0,int w=Width,int h=Height)
+    {
+        var pic = new TextureRect { Texture=Texture(key), ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode=TextureRect.StretchModeEnum.KeepAspectCovered };
+        return Put(pic,x,y,w,h);
+    }
+
+    private U Put<U>(U item,int x,int y,int w,int h) where U:Control
+    {
+        item.MouseFilter = item is Button ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
+        _surface.AddChild(item);
+        item.Position = new(x,y);
+        item.Size = new(w,h);
+        return item;
+    }
+
+    private static StyleBoxFlat Style(Color fill, Color edge=default, int radius=10)
+    {
+        var s = new StyleBoxFlat {BgColor=fill, BorderColor=edge};
+        s.SetCornerRadiusAll(radius);
+        s.SetBorderWidthAll(edge.A > 0 ? 1 : 0);
+        return s;
+    }
+
+    private void Box(int x,int y,int w,int h,Color fill,Color border=default,int radius=0)
+    {
+        var panel = Put(new Panel(),x,y,w,h);
+        panel.AddThemeStyleboxOverride("panel",Style(fill,border,radius));
+    }
+
+    private Label Text(string value, int x,int y,int w,int h,int size,Color color,
+        bool center=false, bool wrap=false, bool bold=false)
+    {
+        var l = new Label { Text=value, VerticalAlignment=VerticalAlignment.Center,
+            HorizontalAlignment=center?HorizontalAlignment.Center:HorizontalAlignment.Left,
+            AutowrapMode=wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off,
+            ClipText=true };
+        l.AddThemeFontSizeOverride("font_size",size);
+        l.AddThemeColorOverride("font_color",color);
+        l.AddThemeConstantOverride("line_spacing",7);
+        if (bold) { l.AddThemeConstantOverride("outline_size",2); l.AddThemeColorOverride("font_outline_color",color); }
+        return Put(l,x,y,w,h);
+    }
+
+    private Button Btn(string title,int x,int y,int w,int h,Action callback,bool main=false,int size=23)
+    {
+        var b = new Button {Text=title,FocusMode=FocusModeEnum.None,Disabled=callback==null,
+            MouseDefaultCursorShape=callback==null?CursorShape.Arrow:CursorShape.PointingHand, ClipText=true};
+        b.AddThemeFontSizeOverride("font_size",size);
+        b.AddThemeStyleboxOverride("normal",Style(main ? Gold : new("102538ef"), main?Gold:Edge));
+        b.AddThemeStyleboxOverride("hover",Style(main ? new("ffda94") : new("214957"),Mint));
+        b.AddThemeStyleboxOverride("pressed",Style(Mint));
+        b.AddThemeStyleboxOverride("disabled",Style(new("0e1c2ace"),Edge));
+        b.AddThemeColorOverride("font_color",main?Navy:Ivory);
+        b.AddThemeColorOverride("font_hover_color",main?Navy:Mint);
+        b.AddThemeColorOverride("font_pressed_color",Navy);
+        b.AddThemeColorOverride("font_disabled_color",new("657b8e"));
+        if (callback!=null) b.Pressed += callback;
+        return Put(b,x,y,w,h);
+    }
+
+    private void Message(string text)
+    {
+        var msg=Text(text,415,12,770,58,22,Ivory,true);
+        msg.AddThemeStyleboxOverride("normal",Style(Navy,Gold));
+        var t=msg.CreateTween();
+        t.TweenInterval(1.6);
+        t.TweenProperty(msg,"modulate:a",0.0,0.3);
+        t.TweenCallback(Callable.From(msg.QueueFree));
+    }
+
+    private void Home()
+    {
+        _run=null;
+        Screen(Page.Home);
+        Picture("art/title");
+        var ramp = new Gradient { Colors=[new Color("030c1bf9"),new Color("061627ec"),new Color("05122500")],
+            Offsets=[0f,.20f,.42f] };
+        Put(new TextureRect {Texture=new GradientTexture2D {Gradient=ramp,Width=Width,Height=2},
+            ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize},0,0,Width,Height);
+        Box(78,103,36,6,Mint);
+        Text(T("brand"),132,81,440,48,21,Mint);
+        Text(T("title"),69,123,510,136,93,Ivory,bold:true);
+        Text(T("mark"),80,267,420,46,20,Gold);
+        bool have = CanLoad(0);
+        Btn(T("new"),78,382,344,72,NewGame,true,28);
+        Btn(T("continue"),78,466,166,62,have ? ()=>Load(0) : null);
+        Btn(T("load"),256,466,166,62,()=>Slots(false));
+        Btn(T("arcade"),78,540,166,62,()=>ArcadeMenu());
+        Btn(T("gallery"),256,540,166,62,Gallery);
+        Btn(T("options"),78,614,166,62,Settings);
+        Btn(T("quit"),256,614,166,62,Quit);
+        Text(F("progress",_profile.Endings.Count,Endings.Count),78,766,320,40,20,Dim);
+        int i=0;
+        foreach(var ep in Endings) Box(78+43*i++,818,35,5,_profile.Endings.Contains(ep.Ending.Id)?Gold:Edge);
+    }
+
+    private void NewGame()
+    {
+        if (CanLoad(0)) Confirm(T("newGame"),StartGame,Home);
+        else StartGame();
+    }
+
+    private void StartGame()
+    {
+        _run = new Session(_book,_profile);
+        ShowLine();
+        Save(0);
+    }
+
+    private void Return()
+    {
+        if (_run==null) Home(); else ShowLine(true);
+    }
+
+    private void Quit()
+    {
+        Persist();
+        if (_run!=null) Save(0);
+        GetTree().Quit();
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what==NotificationWMCloseRequest && _run != null) Save(0);
+    }
+}

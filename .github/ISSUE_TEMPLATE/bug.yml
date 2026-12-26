@@ -1,0 +1,25 @@
+name: 问题反馈
+description: 记录崩溃、存读档、文字显示或游戏机问题
+title: "[问题] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 游戏版本与运行环境
+      placeholder: 例如 Windows 11 x64、版本号或构建提交、是否使用额外卡带
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 如何复现
+      description: 从哪个界面开始，做了哪些操作？涉及卡带时请写出 ID 和改过的字段。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期与实际结果
+      description: 可以附上截图或相关日志片段。请先遮去用户名、本地路径和其他隐私信息。
+    validations:
+      required: true
