@@ -74,8 +74,12 @@ def permission_switch(name, checked):
                     if node.get("package") == "com.android.settings"
                     and node.get("enabled") == "true"
                     and node.get("checkable") == "true"
+                    # Settings also exposes the entire Compose row as a checkable View.
+                    and node.get("clickable") == "true"
                     and ("switch" in node.get("class", "").lower()
-                         or "switch" in node.get("resource-id", "").lower())]
+                         or "switch" in node.get("resource-id", "").lower()
+                         or any(child.get("text") == "Allow access to manage all files"
+                                for child in node.iter("node")))]
         if len(switches) == 1 and switches[0].get("checked") == str(checked).lower():
             return switches[0]
         time.sleep(1)
