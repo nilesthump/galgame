@@ -4,7 +4,7 @@
 
 [总体架构](docs/architecture.md) · [构件设计](docs/components.md) · [卡带接口](docs/arcade.md) · [发布与维护](docs/github.md)
 
-Windows x64 离线视觉小说，包含两款内置小游戏，支持从扩展目录载入独立玩法。Godot 4.5.1 .NET、C#、.NET 8。第一人称视角，男主只出现在台词和旁白里。
+Windows x64 离线视觉小说，包含两款内置小游戏，支持从扩展目录载入独立玩法。Godot 4.8 .NET、C#、.NET 10。第一人称视角，男主只出现在台词和旁白里。
 
 ![主界面原图](assets/art/title.webp)
 
@@ -117,7 +117,7 @@ Windows x64 离线视觉小说，包含两款内置小游戏，支持从扩展�
 
 ## 开发和验证
 
-安装 .NET 8 SDK 与 **Godot 4.5.1 .NET**。首次克隆后在根目录执行以下命令。
+安装 .NET 10 SDK 与 **Godot 4.8 .NET**。首次克隆后在根目录执行以下命令。
 
 ```sh
 git config core.hooksPath .githooks

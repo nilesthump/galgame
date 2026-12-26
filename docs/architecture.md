@@ -2,7 +2,7 @@
 
 **v2026.12.0 · Windows x64 单机版**　[构件设计](components.md) · [卡带接口](arcade.md) · [构建与协作](github.md) · [返回首页](../README.md)
 
-游戏在一个 Godot 4.5.1 .NET 进程内运行。C# 宿主负责界面、剧情、内置玩法和存档。剧情和素材随游戏安装在本地，进度写入当前 Windows 用户的目录。正常游玩无需连接 GitHub、登录账号或启动数据库。
+游戏在一个 Godot 4.8 .NET 进程内运行。C# 宿主负责界面、剧情、内置玩法和存档。剧情和素材随游戏安装在本地，进度写入当前 Windows 用户的目录。正常游玩无需连接 GitHub、登录账号或启动数据库。
 
 ## 运行边界
 
@@ -80,7 +80,7 @@ flowchart TD
 
 ## 交付前如何验证
 
-从仓库根目录执行下列检查。第一组需要 .NET 8 SDK，第二组还需要 Godot 4.5.1 .NET。运行导出检查时使用 Windows 和 PowerShell 7.2 或更新版本。
+从仓库根目录执行下列检查。第一组需要 .NET 10 SDK，第二组还需要 Godot 4.8 .NET。运行导出检查时使用 Windows 和 PowerShell 7.2 或更新版本。
 
 ```sh
 dotnet build AfterHours.csproj

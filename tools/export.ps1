@@ -1,5 +1,5 @@
 #requires -Version 7.2
-# Run on Windows with the .NET 8 SDK. Supply -GodotExe or use -InstallGodot.
+# Run on Windows with the .NET 10 SDK. Supply -GodotExe or use -InstallGodot.
 [CmdletBinding(DefaultParameterSetName = 'Local')]
 param(
     [Parameter(ParameterSetName = 'Local')][string]$GodotExe = $env:GODOT,

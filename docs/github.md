@@ -9,7 +9,7 @@ git config core.hooksPath .githooks
 git config --get core.hooksPath
 ```
 
-可以单独运行以下检查。需要 .NET 8 SDK。
+可以单独运行以下检查。需要 .NET 10 SDK。
 
 ```sh
 dotnet build AfterHours.csproj
@@ -66,6 +66,6 @@ pwsh -File tools/protect-main.ps1
 
 ## 实机拍摄和网页预览
 
-[录制脚本](../tools/promo/record.sh)需要 Linux、.NET 8、Godot 4.5.1 .NET、Xvfb、Mesa、Noto CJK 和 FFmpeg，依赖安装见工作流。设置 `GODOT` 为引擎程序绝对路径后执行 `bash tools/promo/record.sh`。它在临时用户目录运行 [Main.tscn](../Main.tscn)，用[镜头脚本](../tools/promo/capture.gd)切换测试存档、模拟输入、读取渲染帧。画面包含签名、选项、两款内置玩法、过关演出、相册回放与点唱机。片中使用《玻璃门上的雨》《冰棍算谁的》《再投一枚》《退潮以后》。更改镜头时同步检查帧数、配乐长度和片尾时间。
+[录制脚本](../tools/promo/record.sh)需要 Linux、.NET 10、Godot 4.8 .NET、Xvfb、Mesa、Noto CJK 和 FFmpeg，依赖安装见工作流。设置 `GODOT` 为引擎程序绝对路径后执行 `bash tools/promo/record.sh`。它在临时用户目录运行 [Main.tscn](../Main.tscn)，用[镜头脚本](../tools/promo/capture.gd)切换测试存档、模拟输入、读取渲染帧。画面包含签名、选项、两款内置玩法、过关演出、相册回放与点唱机。片中使用《玻璃门上的雨》《冰棍算谁的》《再投一枚》《退潮以后》。更改镜头时同步检查帧数、配乐长度和片尾时间。
 
 将 Game footage 的 `game-footage` 工件解到 `out/media/`，或使用本地录制结果。运行 `bash tools/site.sh` 后，在 `out/site/` 启动静态服务器预览。脚本也接受 MP4 路径参数。网页只复制选定的公开素材，游戏导出不包含站点、录制驱动或预告文件。

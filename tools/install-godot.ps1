@@ -1,7 +1,7 @@
 #requires -Version 7.2
 # Install the editor outside the project and only extract x64 Windows templates.
 $ErrorActionPreference = 'Stop'
-$version = '4.5.1'
+$version = '4.8'
 $release = "https://github.com/godotengine/godot/releases/download/$version-stable"
 $base = "Godot_v$version-stable_mono"
 $cache = Join-Path $env:LOCALAPPDATA 'AfterHours/BuildTools'
@@ -23,10 +23,10 @@ function Get-VerifiedArchive([string]$Name, [string]$Digest) {
     return $path
 }
 
-$editor = Get-VerifiedArchive "${base}_win64.zip" '168fb2502fe979f7a2258d036cae9e5d6a32c96263fe9193a3e34e2be60d5024732a28f713b1ce3f962a74b731a72b1501df891e80bc97ddc1638191199b8a13'
+$editor = Get-VerifiedArchive "${base}_win64.zip" '949d5e8cb5c6e59d6c62ba925e41eb944500a11f5bf3f1959bfc6adf7b416b61229814de9a9ab6f834f40db6324c7a7dd76c16bdd631a7829d1e128c234fca79'
 [IO.Compression.ZipFile]::ExtractToDirectory($editor, $cache, $true)
 
-$pack = Get-VerifiedArchive "${base}_export_templates.tpz" '5f4379634ca1cfc176a30da1ca5cee4407cdce0da18e1f60de12a3e7bf497f91b7e525479d90a8c13feaa4bee6a592b4ea332c81ac31501bf76f01804afe76ba'
+$pack = Get-VerifiedArchive "${base}_export_templates.tpz" '50110c0834c8a5bd183aba85842d6836798084f22f25874d8289f2a4605e2192b732aba35d9298deb46314765f36f8461526fa655f0660fc58495535b130992c'
 $zip = [IO.Compression.ZipFile]::OpenRead($pack)
 try {
     foreach ($entry in $zip.Entries) {

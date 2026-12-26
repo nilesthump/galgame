@@ -2,7 +2,7 @@
 # Capture the unmodified game. The only save data used here lives in the temporary XDG directory.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-: "${GODOT:?Set GODOT to the path of the Godot 4.5.1 .NET binary}"
+: "${GODOT:?Set GODOT to the path of the Godot 4.8 .NET binary}"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 export XDG_DATA_HOME="$scratch/player" AFTERHOURS_FRAMES="$scratch/frames" LIBGL_ALWAYS_SOFTWARE=1

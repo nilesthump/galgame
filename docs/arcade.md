@@ -61,7 +61,7 @@ func _input(event: InputEvent) -> void:
 
 | 项目 | 约定 |
 | --- | --- |
-| 入口 | Godot 4.5.1 GDScript，直接 `extends Control`，无参构造。文件名使用 1–64 个英文字母、数字、下划线或短横线，扩展名 `.gd`。1 字节到 1 MiB，UTF-8，禁止路径跳转和链接 |
+| 入口 | Godot 4.8 GDScript，直接 `extends Control`，无参构造。文件名使用 1–64 个英文字母、数字、下划线或短横线，扩展名 `.gd`。1 字节到 1 MiB，UTF-8，禁止路径跳转和链接 |
 | 启动 | 每局新建一个实例。宿主加入场景树后调用 `func start(info: Dictionary) -> void`。请在这里初始化依赖清单的数据，`_ready` 先于它执行 |
 | 数据 | `info` 有公共字段、`entry`、`strings` 字符串字典和绝对目录 `folder`。文案放在清单中。额外数据可用 `info.folder.path_join("level.json")` 配合 `FileAccess` 读取。入口用源代码动态创建，不能假设外部资源已被编辑器导入 |
 | 显示与输入 | 逻辑分辨率 1600 × 900，顶端 78 像素由宿主管理。所有插件节点挂在根控件下，继承处理模式。自行实现绘制、物理、交互和计分。只消费本局使用的输入，保留 Esc、R、Q 和顶栏点击给宿主 |
