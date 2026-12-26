@@ -716,8 +716,31 @@ void CheckName(Book book)
     Require(play.AwaitingName && !play.Step(), "name required");
     Require(!play.Sign("  ") && !play.Sign(new string('x',Session.NameLimit+1)) &&
         !play.Sign("a\nb"), "empty, too long or multiline name");
+    foreach (var emoji in new[] { "😀", "🌙🌟", "❤️", "👩🏽‍💻", "🇯🇵", "1️⃣", "#⃣", "🏳️‍🌈", "☀" })
+    {
+        Require(!play.Sign(emoji) && !play.Sign("A"+emoji), "reject emoji in signatures");
+        Require(new BadgeText().Edit("A"+emoji+"B", 1+emoji.EnumerateRunes().Count()) == ("AB",1),
+            "drop emoji sequences without moving the caret past the suffix");
+    }
+    foreach (var text in new[] { "晓雨07！", "ロンイ・A", "𠮷野", "O’Neil-S.", "A#1*，。！？", "Cafe\u0301" })
+        Require(Session.ValidName(text) && new BadgeText().Edit(text, 1) == (text,1), "ordinary badge text");
+    foreach (string mark in new[] { " ", "\t", "\u00a0", "\u2000", "\u3000", "\u2028", "\u200b",
+        "\u200c", "\u200d", "\u200e", "\u202e", "\u2060", "\u2066", "\u00ad", "\ufeff", "\u034f",
+        "\u115f", "\u180e", "\u2800", "\u3164", "\uffa0", "\ufe0f", "\U000e007f", "\U000e0100", "\U00013441", "\U00013442", "\U00016fe4" })
+    {
+        Require(!play.Sign(mark) && !play.Sign("A"+mark+"B"), "no invisible characters");
+        Require(new BadgeText().Edit(mark+"A"+mark+"B"+mark, 3) == ("AB",1), "strip invisible characters");
+    }
+    Require(!play.Sign(" A") && !play.Sign("A ") && !play.Sign("\u0301"), "no blank edges or isolated marks");
+    Require(new BadgeText().Edit("luna😀tstarlit", 13) == ("lunatstarlit", 12), "filter before truncation");
+    Require(new BadgeText().Edit("1234567abc89XY", 10) == ("1234567a89XY",8), "retain existing suffix");
+    var edit = new BadgeText();
+    const string full = "abcdefghijk9";
+    foreach (var part in new[] { "1", "\ufe0f", "\u20e3" })
+        Require(edit.Edit(full+part, 13) == (full,12), "split keycap at limit preserves existing digit");
+    Require(!play.Sign(Session.Token) && !play.Sign("👨‍👩‍👧‍👦"), "invalid badge");
     const string alias = "\u30ed\u30f3\u30a4";
-    Require(play.Sign(" "+alias+" ") && !play.Sign("two") && play.Step(), "sign once");
+    Require(play.Sign(alias) && !play.Sign("two") && play.Step(), "sign once");
     Require(play.Render(play.Line[1]).Contains(alias) && play.Hero==alias, "greeting");
     Require(play.Render("{hero} + {hero}") == alias+" + "+alias, "multiple substitutions");
     var data = play.Snapshot();
@@ -727,6 +750,8 @@ void CheckName(Book book)
     var another = new Session(book, new Profile());
     Require(another.Sign("B") && another.Restore(saves.Read<Slot>("name")) && another.Hero==alias,
         "slot takes precedence");
+    Require(another.Restore(data with { Hero="晓雨🌙🌟" }) && another.Hero=="晓雨🌙🌟" &&
+        another.At==data.Current, "existing signed saves retain their name and position");
     var old = JsonSerializer.Deserialize<Slot>("""{"Current":{"Node":"start","Line":0},"Past":[]}""");
     Require(another.Restore(old) && another.Hero==null && another.Sign("A") &&
         another.At==old.Current && another.Render("{hero}")=="A", "name legacy save in place");

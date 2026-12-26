@@ -57,13 +57,16 @@ public sealed class Session(Book book, Profile profile)
     public string Hero { get; private set; }
     public bool AwaitingName => Last && Current.Signature && Hero == null;
 
-    public static bool ValidName(string name) =>
+    // Keep names already signed in previous versions, including their original spelling.
+    private static bool ValidSavedName(string name) =>
         !string.IsNullOrWhiteSpace(name) && name.EnumerateRunes().Count() <= NameLimit &&
         !name.Any(char.IsControl) && name != Token;
 
+    public static bool ValidName(string name) =>
+        ValidSavedName(name) && new BadgeText().Edit(name, NameLimit).Text == name;
+
     public bool Sign(string name)
     {
-        name = name?.Trim();
         if (Hero != null || !ValidName(name)) return false;
         Hero = name;
         return true;
@@ -135,7 +138,7 @@ public sealed class Session(Book book, Profile profile)
         bool Ok(Position p) => p?.Node != null && book.Nodes.TryGetValue(p.Node, out var e)
             && p.Line >= 0 && p.Line < e.Lines.Length;
         if (data?.Past == null || !Ok(data.Current)) return false;
-        Hero = ValidName(data.Hero) ? data.Hero.Trim() : null;
+        Hero = ValidSavedName(data.Hero) ? data.Hero.Trim() : null;
         _past.Clear();
         _past.AddRange(data.Past.Where(Ok).TakeLast(512));
         At = data.Current;

@@ -44,7 +44,7 @@ public partial class Main
                 433,474,734,89,22,ink,true,wrap:true);
         }
         var input=Put(new LineEdit {
-            Name="BadgeName", MaxLength=Session.NameLimit, PlaceholderText=T("badgeHint"),
+            Name="BadgeName", PlaceholderText=T("badgeHint"),
             Alignment=HorizontalAlignment.Center, KeepEditingOnTextSubmit=true,
             CaretBlink=true
         },IsMobileLayout?246:468,IsMobileLayout?128:364,664,92);
@@ -55,17 +55,40 @@ public partial class Main
         input.AddThemeColorOverride("caret_color",ink);
         input.AddThemeStyleboxOverride("normal",Style(new("fffcf4"),new("c6ba9c"),6));
         input.AddThemeStyleboxOverride("focus",Style(Colors.Transparent,new("24806f"),6));
+        var filter = new BadgeText();
+        bool syncPending = false;
+        void SyncKeyboard()
+        {
+            syncPending = false;
+            if (!IsInstanceValid(input) || !input.IsVisibleInTree() || !input.HasFocus() ||
+                !input.IsEditing() || input.HasImeText()) return;
+            int cursor = input.Text.EnumerateRunes().Take(input.CaretColumn).Sum(r => r.Utf16SequenceLength);
+            DisplayServer.VirtualKeyboardShow(input.Text, cursorStart: cursor);
+        }
+        input.TextChanged += value => {
+            var (text, caret) = filter.Edit(value, input.CaretColumn);
+            if (text == value) return;
+            input.Text = text;
+            input.CaretColumn = caret;
+            // Android mirrors the field in a native EditText. Replace its buffer
+            // once per batch so Backspace cannot delete a rejected emoji again.
+            if (OS.HasFeature("android") && !syncPending)
+            {
+                syncPending = true;
+                Callable.From(SyncKeyboard).CallDeferred();
+            }
+        };
         void Submit(string value)
         {
             if (_page!=Page.Signature || input.HasImeText()) return;
-            if(!Session.ValidName(value.Trim()))
+            if(!Session.ValidName(value))
             {
                 Message(T("badgeInvalid"));
                 input.GrabFocus();
                 return;
             }
             if (IsMobileLayout) DisplayServer.VirtualKeyboardHide();
-            signed(value.Trim());
+            signed(value);
         }
         if (IsMobileLayout)
         {
@@ -102,9 +125,16 @@ public partial class Main
             _speech.VisibleCharacters=-1;
             Advance();
         }
+        var input = _surface.GetNode<LineEdit>("BadgeName");
+        input.Text = "lu na\U0001F600\u200Bstarlit!";
+        input.CaretColumn = 7;
+        input.EmitSignal(LineEdit.SignalName.TextChanged, input.Text);
+        Check(input.Text == "lunastarlit!" && input.CaretColumn == 4);
+        Sign("A\U0001F600");
+        Check(_page==Page.Signature && !_saves.Exists(Saves.Key(0)));
         Sign("  ");
         Check(_page==Page.Signature && !_saves.Exists(Saves.Key(0)));
-        Sign("  A7  ");
+        Sign("A7");
         Check(_run.Hero=="A7" && _speech.Text.Contains("A7") &&
             _saves.Read<Slot>(Saves.Key(0)).Hero=="A7");
         var legacy=_run.Snapshot() with { Hero=null };

@@ -107,6 +107,18 @@ public partial class Main : Control
         }
         foreach (string file in Directory.EnumerateFiles(Path.Combine(_root,"assets","standing"),"*.webp"))
             Texture("standing/" + Path.GetFileNameWithoutExtension(file));
+        if (!IsMobileLayout)
+        {
+            _UnhandledInput(new InputEventKey { Keycode=Key.KpEnter, Pressed=true });
+            if (_page!=Page.Game) throw new InvalidDataException("Keypad start");
+            ToggleAuto();
+            Undo();
+            if (!_auto) throw new InvalidDataException("Undo at first line");
+            var previous = _surface.GetChildren().OfType<Button>().Single(b => b.Text==T("prev"));
+            previous.EmitSignal(Control.SignalName.GuiInput,
+                new InputEventMouseButton { ButtonIndex=MouseButton.Right, Pressed=true });
+            if (_page!=Page.Settings || _auto) throw new InvalidDataException("Disabled button shortcut");
+        }
         SmokeSignature();
         // Signing the badge leads to the first greeting. H must hide only the HUD.
         var greeting=Texture("standing/"+_run.Current.StageAt(_run.At.Line).Standing);
@@ -132,6 +144,17 @@ public partial class Main : Control
                 CloseCabinet();
             }
             PlayFixed(c, true);
+            if (!IsMobileLayout && DisplayServer.GetName()=="headless")
+            {
+                var cabinet = _cabinet;
+                void KeyPress(Key key) => GetViewport().PushInput(new InputEventKey { Keycode=key, Pressed=true });
+                KeyPress(Key.Enter);
+                KeyPress(Key.F11);
+                if (!_profile.Fullscreen || _cabinet!=cabinet) throw new InvalidDataException("F11 during play");
+                KeyPress(Key.Escape);
+                KeyPress(Key.F11);
+                if (_profile.Fullscreen || _cabinet!=cabinet) throw new InvalidDataException("F11 during pause");
+            }
             CloseCabinet();
         }
         SmokeMovie();
@@ -241,6 +264,8 @@ public partial class Main : Control
         b.AddThemeColorOverride("font_hover_color",main?Navy:Mint);
         b.AddThemeColorOverride("font_pressed_color",Navy);
         b.AddThemeColorOverride("font_disabled_color",new("657b8e"));
+        // Even disabled buttons stop mouse events before _UnhandledInput.
+        b.GuiInput += HandleButtonRightClick;
         if (callback!=null) b.Pressed += callback;
         return Put(b,x,y,w,h);
     }

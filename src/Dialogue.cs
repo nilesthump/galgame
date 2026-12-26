@@ -161,8 +161,9 @@ public partial class Main
 
     private void Undo()
     {
+        if(!_run.Undo()) return;
         _auto=false;
-        if(_run.Undo()) ShowLine(true);
+        ShowLine(true);
     }
 
     public override void _Process(double delta)
@@ -180,7 +181,7 @@ public partial class Main
         if(_speech.VisibleCharacters>=0)
         {
             int amount=(int)(_clock*rate);
-            _speech.VisibleCharacters = amount>=_speech.Text.Length ? -1 : amount;
+            _speech.VisibleCharacters = amount>=_speech.GetTotalCharacterCount() ? -1 : amount;
         }
         if(_auto && _clock>Book.AutoSeconds(_speech.Text,rate)) Advance();
     }
@@ -327,21 +328,31 @@ public partial class Main
         else ShowLine();
     }
 
+    private void Back()
+    {
+        if(_page==Page.Game) Settings();
+        else _escape?.Invoke();
+    }
+
+    private void HandleButtonRightClick(InputEvent e)
+    {
+        if(_cabinet!=null || _plugin!=null) return;
+        if(e is not InputEventMouseButton {ButtonIndex:MouseButton.Right,Pressed:true}) return;
+        GetViewport().SetInputAsHandled();
+        Back();
+    }
+
     public override void _UnhandledInput(InputEvent e)
     {
-        if(_cabinet!=null) return;
-        bool click=e is InputEventMouseButton {ButtonIndex:MouseButton.Left,Pressed:true};
-        bool right=e is InputEventMouseButton {ButtonIndex:MouseButton.Right,Pressed:true};
         Key k=e is InputEventKey {Pressed:true,Echo:false} key ? key.Keycode : Key.None;
         if(!IsMobileLayout && k==Key.F11) { ToggleScreen(); if(_page==Page.Settings) Settings(); return; }
-        if(_page==Page.Movie && (click || right || k is Key.Escape or Key.Enter or Key.Space)) { _escape(); return; }
-        if(_page==Page.Screenshot && (click || k!=Key.None || right)) { _escape(); return; }
-        if(k==Key.Escape || right)
-        {
-            if(_page==Page.Game) Settings();
-            else _escape?.Invoke();
-            return;
-        }
+        if(_cabinet!=null) return;
+        if(k==Key.KpEnter) k=Key.Enter;
+        bool click=e is InputEventMouseButton {ButtonIndex:MouseButton.Left,Pressed:true};
+        bool right=e is InputEventMouseButton {ButtonIndex:MouseButton.Right,Pressed:true};
+        if(k==Key.Escape || right) { Back(); return; }
+        if(_page==Page.Movie && (click || k is Key.Enter or Key.Space)) { _escape(); return; }
+        if(_page==Page.Screenshot && (click || k!=Key.None)) { _escape(); return; }
         if(_page==Page.Stages) { StageKey(k); return; }
         if(_page==Page.Home && k==Key.Enter) { NewGame(); return; }
         if(_page!=Page.Game) return;

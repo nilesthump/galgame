@@ -140,6 +140,8 @@ public partial class Cabinet : Control
     public override void _Input(InputEvent e)
     {
         if (_mode == Mode.Closed || !IsVisibleInTree()) return;
+        // Let the host handle fullscreen without interrupting the current round.
+        if (e is InputEventKey { Keycode: Key.F11 }) return;
         GetViewport().SetInputAsHandled();
         if (e is InputEventMouse mouse)
         {
