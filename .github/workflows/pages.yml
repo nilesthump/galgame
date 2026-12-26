@@ -1,0 +1,53 @@
+name: Game showcase
+on:
+  workflow_call:
+    inputs:
+      published:
+        type: boolean
+        default: false
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'tools/site.sh'
+      - '.github/workflows/pages.yml'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    if: github.ref == 'refs/heads/main' && (inputs.published || !startsWith(github.event.head_commit.message, 'Release v'))
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch the published trailer and verify the game download links
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(cat VERSION)
+          gh release download "$version" --pattern 'AfterHours-*-trailer.mp4' --pattern SHA256SUMS.txt --dir out
+          (cd out && sha256sum --ignore-missing --check SHA256SUMS.txt)
+          for asset in Setup-x64.exe orbit.zip win-x64.zip; do
+            grep -Fq "  AfterHours-$version-$asset" out/SHA256SUMS.txt
+            grep -Fq "releases/download/$version/AfterHours-$version-$asset" site/index.html
+          done
+          bash tools/site.sh "out/AfterHours-$version-trailer.mp4"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out/site
+      - id: deploy
+        uses: actions/deploy-pages@v4

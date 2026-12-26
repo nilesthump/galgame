@@ -1,12 +1,18 @@
 # 零点续币 · After Hours
 
+[游戏主页](https://nilesthump.github.io/galgame/) · [76 秒实机预告](https://nilesthump.github.io/galgame/trailer.mp4) · [Windows 安装包](https://github.com/nilesthump/galgame/releases/download/v2026.12.0/AfterHours-v2026.12.0-Setup-x64.exe) · [v2026.12.0 全部下载与校验值](https://github.com/nilesthump/galgame/releases/tag/v2026.12.0)
+
+[总体架构](docs/architecture.md) · [构件设计](docs/components.md) · [卡带接口](docs/arcade.md) · [发布与维护](docs/github.md)
+
 Windows x64 离线视觉小说，包含两款内置小游戏，支持从扩展目录载入独立玩法。Godot 4.5.1 .NET、C#、.NET 8。第一人称视角，男主只出现在台词和旁白里。
 
 ![主界面原图](assets/art/title.webp)
 
 ## 运行
 
-完整解压 `AfterHours-win-x64.zip`，运行 `AfterHours.exe`。程序会从同目录读取 `assets/`、`content/`、`expansions/`，保留同包的 PCK 和运行库文件夹。无需安装编辑器、联网、账号或数据库。
+安装版运行 `AfterHours-v2026.12.0-Setup-x64.exe`，然后从开始菜单打开「零点续币」。默认安装到 `%LOCALAPPDATA%\Programs\AfterHours`，卸载保留额外安装的卡带和存档。本版未签名，Windows 可能提示未知发布者，可按[发行说明](docs/releases/v2026.12.0.md)核对校验值。
+
+免安装版完整解压 `AfterHours-v2026.12.0-win-x64.zip` 后运行 `AfterHours.exe`。程序会从同目录读取 `assets/`、`content/`、`expansions/`，保留同包的 PCK 和运行库文件夹。无需安装编辑器、联网、账号或数据库。
 
 - 单击、空格或回车推进，左箭头或滚轮上翻回退，按住 Ctrl 快进到下一个选择。H 隐藏界面，单击恢复。
 - F5 / F9 打开存档 / 读档。右键或 Esc 打开设置，F11 切换全屏。
@@ -49,7 +55,7 @@ Windows x64 离线视觉小说，包含两款内置小游戏，支持从扩展�
 
 ## 安装外部小游戏
 
-使用新版 Windows 本体，打开「游戏机」。将另一个压缩包 `AfterHours-orbit.zip` 解压到 `AfterHours.exe` 所在目录，点「重新扫描」即可运行《星轨弹射》。游戏运行时可以装卸插件。旧版数据卡带仍可用。原有存档位置不变。
+使用新版 Windows 本体，打开「游戏机」。将另一个压缩包 `AfterHours-v2026.12.0-orbit.zip` 解压到 `AfterHours.exe` 所在目录，点「重新扫描」即可运行《星轨弹射》。游戏运行时可以装卸插件。旧版数据卡带仍可用。原有存档位置不变。
 
 - A · 内置接线与飞行用 C# 实现，`expansions/relay` 是接线玩法的附加关卡。
 - B · 外置小游戏自带 `manifest.json` 和 `.gd` 脚本，独立实现画面、输入、规则与计分。宿主提供暂停、重开、退出和分数结算，无需为新玩法重编本体。
@@ -118,9 +124,10 @@ Windows 上使用 PowerShell 7.2 以上构建，自动下载并验证编辑器�
 
 ```powershell
 pwsh -File tools/export.ps1 -InstallGodot
+pwsh -File tools/installer.ps1
 ```
 
-已安装相同版本编辑器和 .NET 导出模板的机器可自行指定 `-GodotExe`。默认分别生成 `dist/AfterHours-win-x64.zip` 和 `dist/AfterHours-orbit.zip`。检查命令和保护规则见 [GitHub 协作](docs/github.md)。下一迭代见 [移动端移植](docs/next-mobile.md)。
+已安装相同版本编辑器和 .NET 导出模板的机器可自行指定 `-GodotExe`。导出生成 `dist/AfterHours-win-x64.zip` 和 `dist/AfterHours-orbit.zip`。第二条命令从前者制作当前版本的安装器。检查命令和保护规则见 [GitHub 协作](docs/github.md)。下一迭代见 [移动端移植](docs/next-mobile.md)。
 
 ## 署名
 

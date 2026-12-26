@@ -58,3 +58,62 @@ jobs:
           path: dist/AfterHours-orbit.zip
           if-no-files-found: error
           archive: false
+
+  trailer:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v')
+    uses: ./.github/workflows/footage.yml
+
+  release:
+    needs: [verify-windows, trailer]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check the release request and notes
+        env:
+          SUBJECT: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          version=$(cat VERSION)
+          [[ "$SUBJECT" == "Release $version" ]]
+          test -s "docs/releases/$version.md"
+          grep -Fq "releases/download/$version/AfterHours-$version-Setup-x64.exe" site/index.html
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: AfterHours-*
+          merge-multiple: true
+          skip-decompress: true
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: game-footage
+          path: out/media
+      - name: Publish tested packages, trailer and checksums at this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(cat VERSION)
+          ls -lh dist
+          cd dist
+          mv AfterHours-win-x64.zip "AfterHours-$version-win-x64.zip"
+          mv AfterHours-orbit.zip "AfterHours-$version-orbit.zip"
+          mv ../out/media/trailer.mp4 "AfterHours-$version-trailer.mp4"
+          test -s "AfterHours-$version-Setup-x64.exe"
+          for zip in *.zip; do unzip -tq "$zip"; done
+          sha256sum AfterHours-* | tee SHA256SUMS.txt
+          gh release create "$version" AfterHours-* SHA256SUMS.txt --target "$GITHUB_SHA" \
+            --latest --title "零点续币 · $version" --notes-file "../docs/releases/$version.md"
+
+  showcase:
+    needs: release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      published: true

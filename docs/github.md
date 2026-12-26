@@ -47,3 +47,21 @@ pwsh -File tools/protect-main.ps1
 - 在规则集页面查看两条例外名单，再用普通协作者的 PR 确认 `verify-windows` 被列为必需检查。核验时无需尝试强推或删除主分支。
 
 参考 [GitHub 个人仓库权限](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository)、[规则叠加方式](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets) 和 [规则集 REST API](https://docs.github.com/en/rest/repos/rules)。
+
+## 版本和发布
+
+版本号为 `vYYYY.MM.PATCH`。月份补齐两位，每月首版从 `.0` 起，同月修订依次递增。以 [VERSION](../VERSION) 为准。已经发布的标签和文件保留原样。
+
+1. 更新 `VERSION`、[project.godot](../project.godot) 的 `config/version`、[首页](../README.md) 和[展示页](../site/index.html)的版本及下载地址，撰写 `docs/releases/<版本>.md`。示例见 [v2026.12.0](releases/v2026.12.0.md)。
+2. 按[总体架构的验证清单](architecture.md)核对变化。用 [Game footage](../.github/workflows/footage.yml) 录制并检查预告，更新 `site/captures/` 的四张实机截图。保留角色标志性饰品，检查镜头内没有男主。
+3. 由所有者推送到 `main`，或通过 PR 合入。**发布提交的完整提交信息必须只有一行**，例如 `Release v2026.12.0`。普通提交、PR 验证或手动运行 Windows 工作流不会创建版本。
+4. [Windows 工作流](../.github/workflows/ci.yml)并行执行导出安装测试和实机录制，两项都通过才给当前提交打标签。发布作业下载同一次运行的产物，为两个 ZIP 加版本名，连同安装程序、实机 MP4、`SHA256SUMS.txt` 上传至 Release。随后调用 [Pages](../.github/workflows/pages.yml) 从该 Release 取回预告，核对 SHA-256，部署到[项目站点](https://nilesthump.github.io/galgame/)。
+5. 发布失败先检查是否已存在同名标签或草稿。仅网页失败时单独重跑 Game showcase。发布后打开下载区、预告及各角色主题曲，核对下载文件名和校验值。只改站点可直接更新 `site/`，独立部署不会重建安装包。
+
+安装程序的文件来自已测的免安装 ZIP。先在 Windows 运行 `pwsh -File tools/export.ps1 -InstallGodot`，再用 `pwsh -File tools/installer.ps1` 生成。可用 `-MakeNsis` 指定本地 NSIS 3.13。加 `-Verify` 会在当前账户静默安装、逐文件比对、启动游戏及卸载，使用干净测试账户运行。CI 还会检查第三方插件标记和快捷方式是否按预期保留或删除。
+
+## 实机拍摄和网页预览
+
+[录制脚本](../tools/promo/record.sh)需要 Linux、.NET 8、Godot 4.5.1 .NET、Xvfb、Mesa、Noto CJK 和 FFmpeg，依赖安装见工作流。设置 `GODOT` 为引擎程序绝对路径后执行 `bash tools/promo/record.sh`。它在临时用户目录运行 [Main.tscn](../Main.tscn)，用[镜头脚本](../tools/promo/capture.gd)切换测试存档、模拟输入、读取渲染帧。画面包含签名、选项、两款内置玩法、过关演出、相册回放与点唱机。片中使用《玻璃门上的雨》《冰棍算谁的》《再投一枚》《退潮以后》。更改镜头时同步检查帧数、配乐长度和片尾时间。
+
+将 Game footage 的 `game-footage` 工件解到 `out/media/`，或使用本地录制结果。运行 `bash tools/site.sh` 后，在 `out/site/` 启动静态服务器预览。脚本也接受 MP4 路径参数。网页只复制选定的公开素材，游戏导出不包含站点、录制驱动或预告文件。
