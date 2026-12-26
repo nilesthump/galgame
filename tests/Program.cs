@@ -15,8 +15,11 @@ try
     CheckSessions();
     var carts = Catalog.Scan(root, error => throw new InvalidDataException(error));
     CheckArcade(carts);
+    CheckFreePlay(carts);
+    CheckStages();
     CheckPlugins();
     CheckMobileFiles();
+    CheckInstallerCleanup();
     var book = Book.Open(root, ui, carts.Select(c => c.Id));
     Require(Book.Open(root,ui).Nodes.Count == book.Nodes.Count, "runtime without installed games");
     bool rejected = false;
@@ -102,6 +105,12 @@ void CheckText(Dictionary<string,string> ui)
     }
     foreach (var k in "new continue load save arcade gallery options quit back reload choice skip run ending speeds who.gpt who.claude who.gemini who.deepseek who.grok who.hero".Split(' '))
         Require(ui.ContainsKey(k), "Missing UI key " + k);
+    foreach (var kind in new[] { "cable", "dash", "tide" })
+    {
+        Require(ui.ContainsKey($"free.{kind}"), "Missing free-play description " + kind);
+        for (int stage = 1; stage <= Profile.StageCount; stage++)
+            Require(ui.ContainsKey($"stage.{kind}.{stage}"), $"Missing stage title {kind} {stage}");
+    }
     foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories))
     {
         // Preserve quoted text before discarding comments, including URLs inside strings.
@@ -282,7 +291,8 @@ void CheckArcade(List<Cartridge> carts)
     }
     Install("content/arcade/test", "test", "first");
     var warnings = new List<string>();
-    Require(Catalog.Scan(temp, warnings.Add).Single().Title == "first", "base cart");
+    Require(Catalog.Scan(temp, warnings.Add).Single() is { Title: "first", FreePlay: "" },
+        "legacy cart keeps its fixed layout");
     Install("expansions/test", "test", "shadow");
     Install("expansions/side", "side", "extra");
     Install("expansions/bad", "?", "broken");
@@ -293,6 +303,120 @@ void CheckArcade(List<Cartridge> carts)
             scanned[1].External && scanned[1].Id == "side", "extension rescan or duplicate");
     Install("expansions/side", "side", "reloaded");
     Require(Catalog.Scan(temp,warnings.Add)[1].Title == "reloaded", "extension text reload");
+    string path = Path.Combine(temp, "expansions", "side", "manifest.json");
+    var wrongMode = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path));
+    wrongMode["freePlay"] = "dash";
+    File.WriteAllText(path, wrongMode.ToJsonString());
+    Require(Catalog.Scan(temp, warnings.Add).Single().Id == "test", "flight mode on a cable board");
+}
+
+static void CheckFreePlay(List<Cartridge> carts)
+{
+    var cable = carts.Single(c => c.Id == "cable");
+    var dash = carts.Single(c => c.Id == "dash");
+    Require(cable.FreePlay == "cable" && dash.FreePlay == "dash" &&
+            carts.Single(c => c.Id == "relay") is { Kind: "cable", FreePlay: "tide" },
+        "free modes must preserve fixed story kinds");
+    string originals = JsonSerializer.Serialize(carts);
+    int[] rates = [10, 24, 30, 60, 120];
+    for (int stage = 1; stage <= Profile.StageCount; stage++)
+    {
+        var circuits = new HashSet<string>();
+        var flights = new HashSet<string>();
+        var tides = new HashSet<string>();
+        for (int seed = 0; seed < 32; seed++)
+        {
+            string at = $"stage {stage}, seed {seed}";
+            var board = FreeBoards.Generate(cable, stage, seed);
+            var wire = new Cable(board);
+            var solution = new Cable(board, false);
+            int[] initial = [..wire.Tiles];
+            circuits.Add(string.Join(",", initial));
+            int detour = solution.Live.Count(v => v) - (wire.Width + wire.Height - 1);
+            Require(Cable.Valid(board) && (stage == 1 ? detour == 0 : detour > 0), "detour " + at);
+            for (int i = 0; i < initial.Length && !wire.Won; i++)
+                if (solution.Live[i])
+                    for (int n = 0; n < 3 && wire.Tiles[i] != solution.Tiles[i]; n++) wire.Turn(i);
+            Require(wire.Won && wire.Score == 100 && wire.Moves > 0, "solve cable " + at);
+            Require(new Cable(board).Tiles.SequenceEqual(initial) &&
+                    new Cable(FreeBoards.Generate(cable, stage, seed)).Tiles.SequenceEqual(initial), "retry cable " + at);
+
+            var run = FreeBoards.Generate(dash, stage, seed);
+            flights.Add(string.Concat(run.Waves));
+            Require(Dash.Valid(run) && run.Waves.SequenceEqual(FreeBoards.Generate(dash, stage, seed).Waves),
+                "flight layout " + at);
+            int lane = run.Waves[0].Length / 2;
+            foreach (var row in run.Waves)
+            {
+                int star = row.IndexOf('o');
+                Require(row.Count(c => c == 'o') == 1 && Math.Abs(star - lane) <= 1, "reachable stars " + at);
+                lane = star;
+            }
+            Require(Enumerable.Range(0, run.Waves[0].Length).All(i => run.Waves.Count(w => w[i] == 'o') < run.Goal),
+                "stationary flight win " + at);
+            if (seed < rates.Length)
+            {
+                var game = new Dash(run);
+                int row = 0, fps = rates[seed];
+                for (int f = 0; f < fps * 60 && !game.Won && !game.Lost; f++)
+                {
+                    // Only change lanes after clearing the preceding collision window.
+                    if (row + 1 < run.Waves.Length && game.Offset(row) > .42f) row++;
+                    game.Target = run.Waves[row].IndexOf('o');
+                    game.Step(1f / fps);
+                }
+                Require(game.Won && game.Lives == run.Lives && game.Score == 100, $"flight {fps} FPS " + at);
+                var retry = new Dash(run);
+                Require(retry.Caught == 0 && retry.Item(0, retry.Target) == 'o', "retry flight " + at);
+            }
+
+            var tide = new Tide(stage, seed);
+            var cells = Enumerable.Range(0, tide.Width * tide.Height);
+            var lights = cells.Select(tide.IsLit).ToArray();
+            tides.Add(string.Join("", cells.Select(i => (tide.IsLit(i), tide.IsDiagonal(i)))));
+            Require(!tide.Won && tide.Score == 0 && tide.Solution.Any(tide.IsDiagonal) == (stage >= 3),
+                "beacon mix " + at);
+            tide.Tap(0);
+            Require(cells.All(i => tide.IsLit(i) == (lights[i] ^ tide.Affects(0, i))), "beacon pulse " + at);
+            tide.Tap(0);
+            Require(cells.Select(tide.IsLit).SequenceEqual(lights), "pulse cancellation " + at);
+            var fresh = new Tide(stage, seed);
+            Require(fresh.Moves == 0 && cells.Select(fresh.IsLit).SequenceEqual(lights) &&
+                    fresh.Solution.SequenceEqual(tide.Solution), "retry beacons " + at);
+            foreach (int tap in fresh.Solution) { fresh.Tap(tap); tide.Tap(tap); }
+            Require(fresh.Won && fresh.Moves == fresh.Par && fresh.Score == 100 &&
+                    tide.Won && tide.Score == 96, "beacon solution and extra turns " + at);
+        }
+        Require(circuits.Count > 1 && flights.Count > 1 && tides.Count > 1, "new layouts at stage " + stage);
+    }
+    Require(JsonSerializer.Serialize(carts) == originals, "free play changed a story cartridge");
+    Console.WriteLine("Free play: six stages, 32 seeds per game, retries and reachable routes at 10–120 FPS");
+}
+
+void CheckStages()
+{
+    var disk = new Saves(temp);
+    Require(disk.Write("arcade-profile", new { Best = new { cable = 100 } }), "legacy arcade score");
+    var p = disk.Read<Profile>("arcade-profile");
+    Require(p.Best["cable"] == 100 && p.Cleared("cable") == 0 && p.StageBest.Count == 0,
+        "old high scores must not unlock stages");
+    Require(!p.RecordStage("cable", 0, 100) && !p.RecordStage("cable", 2, 100) &&
+            !p.RecordStage("cable", 1, 59) && !p.RecordStage("cable", 1, 101), "locked or invalid stage");
+    Require(Profile.StageCount == 6, "free stage count");
+    for (int stage = 1; stage <= Profile.StageCount; stage++)
+    {
+        Require(p.RecordStage("cable", stage, 60) && p.Cleared("cable") == stage, "pass stage " + stage);
+        Require(p.RecordStage("cable", stage, 80) && !p.RecordStage("cable", stage, 70) &&
+                !p.RecordStage("cable", stage, 80), "keep stage best " + stage);
+    }
+    Require(!p.RecordStage("cable", 7, 100) && p.Cleared("dash") == 0 &&
+            p.RecordStage("dash", 1, 100) && disk.Write("arcade-profile", p), "independent progress");
+    var saved = disk.Read<Profile>("arcade-profile");
+    Require(saved.Cleared("cable") == 6 && saved.Cleared("dash") == 1 && saved.Cleared("relay") == 0 &&
+            saved.StageScore("cable", 1) == 80 && saved.StageScore("dash", 1) == 100 &&
+            saved.Best["cable"] == 100, "saved stage scores");
+    saved.StageBest["cable:2"] = 101;
+    Require(saved.Cleared("cable") == 1, "invalid scores break contiguous progress");
 }
 
 void CheckPlugins()
@@ -334,7 +458,10 @@ void CheckPlugins()
     Require(cart.Id == "probe" && cart.Kind == "gdscript" && cart.Folder == folder &&
             cart.ReadScript() == "extends Control", "script discovery");
     using var info = JsonDocument.Parse(cart.PluginInfoJson());
+    using var free = JsonDocument.Parse(cart.PluginInfoJson(12345));
     var data = info.RootElement;
+    Require(data.GetProperty("free_seed").GetInt32() == 0 &&
+            free.RootElement.GetProperty("free_seed").GetInt32() == 12345, "story and free plug-in seeds");
     Require(data.GetProperty("entry").GetString() == "play.gd" &&
             data.GetProperty("strings").GetProperty("hint").GetString() == "hello" &&
             data.GetProperty("folder").GetString() == folder.Replace(Path.DirectorySeparatorChar, '/') &&
@@ -621,6 +748,60 @@ void CheckSaves(Book book)
     Require(disk.Read<Slot>(key)?.Current == snap.Current, "recover backup");
     File.WriteAllText(file+".bak","{");
     Require(disk.Read<Slot>(key) == null && !s.Restore(null), "both files damaged");
+}
+
+void CheckInstallerCleanup()
+{
+    var dir = Directory.CreateDirectory(Path.Combine(temp, "Download")).FullName;
+    var installed = Path.Combine(temp, "base.apk");
+    var bytes = new byte[65539];
+    new Random(17).NextBytes(bytes);
+    File.WriteAllBytes(installed, bytes);
+    const string name = "AfterHours-v2026.12.2-android-arm64";
+    string Copy(string title)
+    {
+        string path = Path.Combine(dir, title);
+        File.Copy(installed, path);
+        return path;
+    }
+    bool Remove() => MobileFiles.RemoveInstaller(dir, installed);
+    string wrong = Path.Combine(dir, name + ".apk");
+    File.WriteAllText(wrong, "unrelated");
+    string close = Copy(name + " (1).apk");
+    bytes[^1] ^= 1;
+    File.WriteAllBytes(close, bytes);
+    var nested = Directory.CreateDirectory(Path.Combine(dir, "subfolder")).FullName;
+    string hidden = Copy(Path.Combine(nested, name + ".apk"));
+    string other = Copy("archive.apk.zip");
+    Require(!Remove() && File.ReadAllText(wrong) == "unrelated" && File.ReadAllBytes(close).SequenceEqual(bytes) &&
+            File.Exists(hidden) && File.Exists(other), "never delete mismatched, nested or non-APK files");
+    string renamed = Copy("my download.APK");
+    string newest = Copy(name + "(2).apk");
+    string older = Copy(name + " (3).apk");
+    File.SetLastWriteTimeUtc(older, DateTime.UtcNow.AddDays(-2));
+    File.SetLastWriteTimeUtc(newest, DateTime.UtcNow.AddDays(-1));
+    Require(!MobileFiles.RemoveInstaller("relative", installed) && !MobileFiles.RemoveInstaller(installed, installed) &&
+            !MobileFiles.RemoveInstaller(dir, Path.Combine(temp, "missing.apk")) &&
+            !MobileFiles.RemoveInstaller(dir, "invalid\0path") && File.Exists(newest), "invalid APK cleanup paths");
+    if (!OperatingSystem.IsWindows())
+    {
+        var fileLink = File.CreateSymbolicLink(Path.Combine(dir, name + " (4).apk"), installed);
+        var dirLink = Directory.CreateSymbolicLink(Path.Combine(temp, "linked-downloads"), dir);
+        Require(!MobileFiles.RemoveInstaller(dirLink.FullName, installed) &&
+                !MobileFiles.RemoveInstaller(dir, fileLink.FullName) && File.Exists(newest), "no linked paths");
+    }
+    Require(Remove() && !File.Exists(newest) && File.Exists(older) && File.Exists(renamed),
+        "prefer newest official copy, remove exactly one");
+    Require(Remove() && !File.Exists(older) && File.Exists(renamed), "official copy before renamed package");
+    Require(Remove() && !File.Exists(renamed) && !Remove() && File.Exists(installed) &&
+            File.Exists(hidden) && File.Exists(other), "renamed matching APK and idempotent cleanup");
+    if (!OperatingSystem.IsWindows())
+        Require(File.Exists(Path.Combine(dir, name + " (4).apk")), "leave installer symlinks intact");
+    File.Delete(wrong);
+    Copy(name + ".apk");
+    Require(Remove() && !File.Exists(wrong) && !MobileFiles.RemoveInstaller(temp, installed) &&
+            File.Exists(installed), "official APK and protect installed source");
+    Console.WriteLine("Android installer cleanup: matching bytes, top-level only, copy priority and invalid paths");
 }
 
 void CheckMobileFiles()

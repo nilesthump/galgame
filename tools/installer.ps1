@@ -60,9 +60,51 @@ function Test-Installer {
     $app = Join-Path $stage '测试 AfterHours'
     $uninstall = Join-Path $app 'Uninstall.exe'
     $plugin = Join-Path $app 'expansions/user-test/marker.txt'
+    # Never execute the artifact that will be published. Exercise literal
+    # Unicode paths and characters that would be unsafe in a shell command.
+    $downloads = Join-Path $stage '下载 & Setup (1) %TEMP%'
+    [void][IO.Directory]::CreateDirectory($downloads)
+    $setup = Join-Path $downloads $name
+    $nearby = @("$setup.bak", "$downloads/AfterHours-v2026.12.0-Setup-x64.exe", "$downloads/AfterHours-win-x64.zip")
+    Set-Content -LiteralPath $nearby -Value 'keep' -NoNewline
+    $artifact = Join-Path $stage $name
+    $hash = (Get-FileHash -LiteralPath $artifact).Hash
+    function Test-SetupCopy([string]$Arguments) {
+        Copy-Item -LiteralPath $artifact -Destination $setup
+        Invoke-Checked $setup $Arguments
+        $deadline = [DateTime]::UtcNow.AddSeconds(20)
+        while ((Test-Path -LiteralPath $setup) -and [DateTime]::UtcNow -lt $deadline) {
+            Start-Sleep -Milliseconds 100
+        }
+        if ((Test-Path -LiteralPath $setup) -or !(Test-Path -LiteralPath $uninstall) -or
+            !(Test-Path -LiteralPath "$app/AfterHours.exe") -or (Get-FileHash -LiteralPath $artifact).Hash -ne $hash) {
+            throw 'Setup cleanup failed or affected the installed game or publishable installer.'
+        }
+        foreach ($file in $nearby) {
+            if ((Get-Content -LiteralPath $file -Raw) -cne 'keep') { throw "Modified neighbor: $file" }
+        }
+    }
     try {
         # NSIS takes the entire remainder of the command line as the unquoted /D value.
-        Invoke-Checked "$stage/$name" "/S /D=$app"
+        Test-SetupCopy "/S /D=$app"
+        [void][IO.Directory]::CreateDirectory((Split-Path -Parent $plugin))
+        Set-Content -LiteralPath $plugin -Value 'retain' -NoNewline
+        # An in-use payload must not turn a failed update into a cleanup.
+        $failedSetup = Join-Path $downloads '重试 Setup.exe'
+        Copy-Item -LiteralPath $artifact -Destination $failedSetup
+        $lock = [IO.File]::Open("$app/AfterHours.pck", 'Open', 'Read', 'None')
+        try {
+            $failed = $false
+            try { Invoke-Checked $failedSetup '/S' }
+            catch { if ($_.Exception.Message -notmatch ' exited with [1-9]') { throw }; $failed = $true }
+            if (!$failed) { throw 'Expected a locked-file update to fail.' }
+        } finally { $lock.Dispose() }
+        # The update must use the registered destination and restore the payload.
+        Set-ItemProperty -LiteralPath $key -Name DisplayVersion -Value 'v2026.11.0'
+        Set-Content -LiteralPath "$app/AfterHours.pck" -Value 'outdated' -NoNewline
+        Test-SetupCopy '/S'
+        if ((Get-FileHash -LiteralPath $failedSetup).Hash -ne $hash) { throw 'Removed installer after failure.' }
+        Write-Host 'Verified cleanup after fresh install and update, including adjacent file retention.'
         if (!(Test-Path -LiteralPath $link) -or (Get-ItemPropertyValue $key DisplayVersion) -cne $Version) {
             throw 'Missing shortcut or incorrect version registration.'
         }
@@ -74,8 +116,6 @@ function Test-Installer {
             }
         }
         Write-Host "Verified $($files.Count) installed files against the tested Windows ZIP."
-        [void][IO.Directory]::CreateDirectory((Split-Path -Parent $plugin))
-        Set-Content -LiteralPath $plugin -Value 'retain' -NoNewline
         $log = Join-Path $stage 'launch.log'
         Invoke-Checked "$app/AfterHours.exe" "--headless --log-file `"$log`" --quit-after 5"
         $output = Get-Content -LiteralPath $log -Raw

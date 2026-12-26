@@ -24,7 +24,7 @@ public partial class Main
                 !script.GetScriptMethodList().Any(m => Signature(m, "start", Variant.Type.Dictionary)) ||
                 !script.GetScriptSignalList().Any(m => Signature(m, "finished", Variant.Type.Int)))
                 throw new InvalidDataException($"{cart.Entry}: {status}, expected Control.start(Dictionary), finished(int)");
-            LaunchPlugin(cart, fromStory, script);
+            LaunchPlugin(cart, fromStory, script, fromStory ? 0 : _smoke ? 1 : Random.Shared.Next(1,int.MaxValue));
         }
         catch (Exception ex) { PluginError(cart, fromStory, ex); }
     }
@@ -36,7 +36,7 @@ public partial class Main
         return args.Count == 1 && (Variant.Type)args[0].AsGodotDictionary()["type"].AsInt32() == type;
     }
 
-    private void LaunchPlugin(Cartridge cart, bool fromStory, GDScript script)
+    private void LaunchPlugin(Cartridge cart, bool fromStory, GDScript script, int seed)
     {
         var game = script.New().AsGodotObject() as Control ?? throw new InvalidDataException(cart.Entry);
         Screen(Page.Plugin);
@@ -52,7 +52,7 @@ public partial class Main
         _exitPlugin = () => Finish(0);
         _restartPlugin = () => {
             ClearPlugin();
-            try { LaunchPlugin(cart, fromStory, script); }
+            try { LaunchPlugin(cart, fromStory, script, seed); }
             catch (Exception ex) { PluginError(cart, fromStory, ex); }
         };
 
@@ -72,7 +72,7 @@ public partial class Main
         _pauseMask = Btn(T("pluginPaused"), 0, 78, Width, Height-78, TogglePluginPause, size:36);
         _pauseMask.Hide();
         Cue("arcade");
-        game.Call("start", Json.ParseString(cart.PluginInfoJson()));
+        game.Call("start", Json.ParseString(cart.PluginInfoJson(seed)));
         GD.Print("AFTERHOURS_PLUGIN_STARTED ", cart.Id);
     }
 

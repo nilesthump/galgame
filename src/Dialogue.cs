@@ -281,6 +281,12 @@ public partial class Main
                 () => BackToChallenge(fromStory));
             return;
         }
+        if (!fromStory && c.FreePlay != "") { OpenStages(c); return; }
+        PlayFixed(c, fromStory);
+    }
+
+    private void PlayFixed(Cartridge c, bool fromStory)
+    {
         Cue("arcade");
         _surface.Hide();
         _cabinet=new Cabinet { TouchLayout = IsMobileLayout };
@@ -336,6 +342,7 @@ public partial class Main
             else _escape?.Invoke();
             return;
         }
+        if(_page==Page.Stages) { StageKey(k); return; }
         if(_page==Page.Home && k==Key.Enter) { NewGame(); return; }
         if(_page!=Page.Game) return;
         if(k is Key.Space or Key.Enter or Key.Right || click ||

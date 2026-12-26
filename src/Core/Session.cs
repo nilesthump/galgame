@@ -14,6 +14,28 @@ public sealed class Profile
     public HashSet<string> Endings { get; set; } = new();
     public HashSet<string> Movies { get; set; } = new();
     public Dictionary<string, int> Best { get; set; } = new();
+    public Dictionary<string, int> StageBest { get; set; } = new();
+    public string InstallerPrompt { get; set; } = "";
+    public const int StageCount = 6;
+
+    public int StageScore(string id, int stage) =>
+        StageBest.GetValueOrDefault($"{id}:{stage}") is >= 60 and <= 100 and var score ? score : 0;
+
+    public int Cleared(string id)
+    {
+        int count = 0;
+        while (count < StageCount && StageScore(id, count+1) > 0) count++;
+        return count;
+    }
+
+    public bool RecordStage(string id, int stage, int score)
+    {
+        if (stage < 1 || stage > StageCount || stage > Cleared(id)+1 ||
+            score is < 60 or > 100 || score <= StageScore(id,stage)) return false;
+        StageBest[$"{id}:{stage}"] = score;
+        return true;
+    }
+
     public int Music { get; set; } = 5;
     public int Speed { get; set; } = 2;
     private int _playbackRate = 1;

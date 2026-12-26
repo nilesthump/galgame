@@ -6,6 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/Core/*.cs" />
-    <Compile Include="../src/Arcade/Catalog.cs;../src/Arcade/Cable.cs;../src/Arcade/Dash.cs" />
+    <Compile Include="../src/Arcade/Catalog.cs;../src/Arcade/Cable.cs;../src/Arcade/Dash.cs;../src/Arcade/FreeBoards.cs;../src/Arcade/Tide.cs" />
   </ItemGroup>
 </Project>

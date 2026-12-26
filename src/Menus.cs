@@ -83,10 +83,17 @@ public partial class Main
             Box(x + 23, y + 22, 7, 23, accent);
             Text(T(cart.Kind == "gdscript" ? "plugin" : cart.External ? "extra" : "builtin"),
                  x + 43, y + 13, 210, 42, 23, accent);
-            Text(F("best", _profile.Best.GetValueOrDefault(cart.Id)), x + 253, y + 13, 187, 42, 23, Dim, true);
+            bool stages = cart.FreePlay != "";
+            int cleared = _profile.Cleared(cart.Id);
+            string record = stages ? F("stageProgress",cleared,Profile.StageCount) :
+                F("best", _profile.Best.GetValueOrDefault(cart.Id));
+            Text(record, x + 253, y + 13, 187, 42, 23, Dim, true);
             Text(cart.Title, x + 22, y + 54, width - 44, 52, 32, Ivory, bold:true);
-            Text(cart.Description, x + 22, y + 102, width - 44, 84, 23, Dim, wrap:true);
-            Text(T("run"), x + 22, y + 192, 245, 48, 26, accent);
+            Text(stages ? T($"free.{cart.FreePlay}") : cart.Description, x + 22, y + 102, width - 44, 84, 23, Dim, wrap:true);
+            Text(T(stages ? "stageEnter" : "run"), x + 22, y + 192, 245, 48, 26, accent);
+            if (stages && !CanRemoveCartridge(cart))
+                for (int j=0; j<Profile.StageCount; j++)
+                    Box(x+264+j*28,y+212,21,7,j<cleared ? accent : Edge,radius:3);
             if (CanRemoveCartridge(cart))
                 Btn(T("importRemove"), x + 306, y + 180, 133, 68, () => RemoveCartridge(cart));
         }
@@ -251,6 +258,8 @@ public partial class Main
         Box(240,506,1099,1,Edge);
         UpdateRow();
         Text(T(IsMobileLayout?"mobileKeys":"keys"),109,663,1382,55,IsMobileLayout?26:20,Dim,true);
+        if (_run == null && OS.HasFeature("android"))
+            Btn(T("apkCleanup"),582,750,436,72,RequestCleanup);
         if(_run!=null)
         {
             Btn(T("resume"),299,750,310,72,Return,true);

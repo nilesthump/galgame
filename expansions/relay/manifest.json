@@ -2,6 +2,7 @@
   "format": 1,
   "id": "relay",
   "kind": "cable",
+  "freePlay": "tide",
   "title": "海底交换机",
   "description": "深海光缆转了好几个弯。试着接到彼岸吧。",
   "instructions": [

@@ -2,7 +2,13 @@
 
 [返回首页](../README.md) · [总体架构](architecture.md) · [卡带协议](arcade.md) · [Android 工作流](../.github/workflows/android.yml) · [移动端跟踪](https://github.com/nilesthump/galgame/issues/1)
 
-Windows 与 Android 共用 Godot 4.8 .NET 工程、.NET 10、分章 JSON、存档格式和小游戏结算接口。手机使用横屏全屏，默认构建 ARM64 单 APK，含运行库、基础内容、内置接线与飞行及附加关卡《海底交换机》。独立脚本卡带《星轨弹射》单独导入，方便验证已安装的本体能加载新玩法。
+Windows 与 Android 共用 Godot 4.8 .NET 工程、.NET 10、分章 JSON、存档格式和小游戏结算接口。手机使用横屏全屏，默认构建 ARM64 单 APK，含运行库、基础内容和三张卡带《接线深夜档》《流星快递》《海底交换机》。每张卡在「游戏机」有 6 关，剧情中保留固定布局。独立脚本卡带《星轨弹射》单独导入，方便验证已安装的本体能加载新玩法。
+
+## 新装和更新
+
+新装或更新后首次启动会直接请求系统存储授权，已有权限时自动清理。Android 11 及以上显示「所有文件访问权限」。授权后，游戏只在系统下载目录的顶层查找 APK，逐字节比对已安装包，每次最多删除一份完全相同的文件。拒绝可以正常游玩，同一构建不会反复请求。稍后可从标题页「设置」点「自动清理安装包」重试。外部脚本也能使用授予游戏的权限，请只运行可信卡带。
+
+[InstallerCleanup.cs](../src/InstallerCleanup.cs) 将版本和构建号写入本地档案，在请求权限前记录本次启动。Android 11 起由 Godot 请求 `MANAGE_EXTERNAL_STORAGE`，更早版本使用运行时存储权限。返回游戏时重新检查实际授权状态。系统的 `getPackageCodePath()` 提供已安装 APK。清理逻辑跳过子目录和符号链接，优先查找官方文件名和带下载编号的副本。只读、无法访问或校验失败时保留文件。可随时在 Android 设置撤销权限。
 
 ## 安装卡带
 
@@ -59,7 +65,7 @@ adb push out/orbit.zip /sdcard/Download/orbit.zip
 python3 tools/android/smoke.py
 ```
 
-[smoke.py](../tools/android/smoke.py) 从标题进入设置，手动检查更新并截图，然后进入游戏机，通过系统选择器导入 ZIP，确认启动插件，再切后台并返回。检查 `AFTERHOURS_PLUGIN_STARTED orbit` 和 `ANDROID_ARCADE_OK`，对照 `out/android/` 中的截图。CI 将测试记录上传为 `android-checks`。可在 Android Studio 的 Logcat 按测试包名过滤日志。
+[smoke.py](../tools/android/smoke.py) 验证首次启动请求权限、拒绝后可游玩且重启不重复请求，随后在设置重新申请权限并验证只删除内容一致的 APK。重启后手动检查更新并截图，然后进入游戏机，检查三张卡的选关和换局，通过系统选择器导入 ZIP，确认启动插件，再切后台并返回。检查 `AFTERHOURS_PLUGIN_STARTED orbit` 和 `ANDROID_ARCADE_OK`，对照 `out/android/` 中的截图。CI 将测试记录上传为 `android-checks`。可在 Android Studio 的 Logcat 按测试包名过滤日志。
 
 ### 正式签名与同版本重打包
 
@@ -68,11 +74,11 @@ python3 tools/android/smoke.py
 ```bash
 read -rsp 'Keystore password: ' AFTERHOURS_STORE_PASS
 export AFTERHOURS_STORE_PASS
-python3 tools/android/build.py --key "$HOME/keys/afterhours.p12" --alias afterhours --code 4
+python3 tools/android/build.py --key "$HOME/keys/afterhours.p12" --alias afterhours --code 5
 unset AFTERHOURS_STORE_PASS
 ```
 
-`--code 4` 仅为示例。每次分发时使用高于上一包的 `versionCode`，展示版本 `versionName` 取自 [VERSION](../VERSION)，同版本重构保持该文件不变。脚本检查 APK 内的 Godot、Mono、主程序集和资源摘要，执行 16 KiB 对齐、签名与复验，输出 `dist/AfterHours-<版本>-android-arm64.apk` 和 SHA-256。发布时按[构建标签约定](github.md#检查更新)标注与 `--code` 相同的构建号。用相同签名的前一包建立存档并安装卡带，再执行以下命令验证覆盖更新。
+v2026.12.2 使用 `versionCode` 5。后续分发时使用高于上一包的构建号，展示版本 `versionName` 取自 [VERSION](../VERSION)，同版本重构保持该文件不变。脚本检查 APK 内的 Godot、Mono、主程序集和资源摘要，执行 16 KiB 对齐、签名与复验，输出 `dist/AfterHours-<版本>-android-arm64.apk` 和 SHA-256。发布时按[构建标签约定](github.md#检查更新)标注与 `--code` 相同的构建号。用相同签名的前一包建立存档并安装卡带，再执行以下命令验证覆盖更新。
 
 ```bash
 adb install -r "dist/AfterHours-$(cat VERSION)-android-arm64.apk"
@@ -87,6 +93,7 @@ adb install -r "dist/AfterHours-$(cat VERSION)-android-arm64.apk"
 - [ ] 在剧情中按顺序切换 1×、2×、4×、8×、16×，再点回到 1×。确认手动阅读不会自动翻页，自动播放在选择处停下，配乐、CG 演出和小游戏不受影响。重启后核对倍速。
 - [ ] 分别确认和取消「跳过本节」，检查重要剧情红字提醒，并确认不会越过签名、分支、挑战或结局最后一句。
 - [ ] 在不同宽高比和挖孔屏上横向翻转，检查触控位置、正文换行、中文输入法、系统返回和全屏恢复。
-- [ ] 验证接线、飞行及外部插件的触控、暂停、重开、切后台和结算。检查取消授权、损坏包、重复导入和移除。
+- [ ] 验证接线、飞行、信标及外部插件的触控、暂停、重开、切后台和结算。检查取消授权、损坏包、重复导入和移除。
+- [ ] 「游戏机」每张随包卡带验证重试同局、换一局、下一关和重启后分关记录。剧情中切换《海底交换机》，确认仍显示固定接线板。移除旧版《星轨弹射》并导入新 ZIP，验证新星图与原局重试。
 - [ ] 在挑战前、游戏中和结果视频中分别切后台并模拟进程回收，确认恢复位置正确且无重复结算。
 - [ ] 验证写入中断后的备份恢复、同版本覆盖升级保留存档和卡带、重启读档及八个结局。继续运行 Windows 回归检查。

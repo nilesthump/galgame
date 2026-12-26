@@ -2,6 +2,7 @@
   "format": 1,
   "id": "dash",
   "kind": "dash",
+  "freePlay": "dash",
   "title": "流星快递",
   "description": "驾驶纸飞机，顺着夜空里的五条航线收集信号星。",
   "instructions": [

@@ -1,10 +1,10 @@
 # 零点续币 · After Hours
 
-[游戏主页](https://nilesthump.github.io/galgame/) · [76 秒实机预告](https://nilesthump.github.io/galgame/trailer.mp4) · [Android ARM64 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.1/AfterHours-v2026.12.1-android-arm64.apk) · [Windows 安装包](https://github.com/nilesthump/galgame/releases/download/v2026.12.1/AfterHours-v2026.12.1-Setup-x64.exe) · [v2026.12.1 全部下载与校验值](https://github.com/nilesthump/galgame/releases/tag/v2026.12.1)
+[游戏主页](https://nilesthump.github.io/galgame/) · [76 秒实机预告](https://nilesthump.github.io/galgame/trailer.mp4) · [Android ARM64 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.2/AfterHours-v2026.12.2-android-arm64.apk) · [Windows 安装包](https://github.com/nilesthump/galgame/releases/download/v2026.12.2/AfterHours-v2026.12.2-Setup-x64.exe) · [v2026.12.2 全部下载与校验值](https://github.com/nilesthump/galgame/releases/tag/v2026.12.2)
 
 [总体架构](docs/architecture.md) · [构件设计](docs/components.md) · [卡带接口](docs/arcade.md) · [发布与维护](docs/github.md) · [Android 构建与验收](docs/next-mobile.md)
 
-面向 Windows x64 与 Android ARM64 的离线视觉小说，包含两款内置小游戏，支持从扩展目录载入独立玩法。Godot 4.8 .NET、C#、.NET 10。第一人称视角，男主只出现在台词和旁白里。
+面向 Windows x64 与 Android ARM64 的离线视觉小说，随包提供三张游戏卡带，支持从扩展目录载入独立玩法。Godot 4.8 .NET、C#、.NET 10。第一人称视角，男主只出现在台词和旁白里。
 
 ![主界面原图](assets/art/title.webp)
 
@@ -18,18 +18,30 @@
 
 ### Windows x64
 
-安装版运行 `AfterHours-v2026.12.1-Setup-x64.exe`，然后从开始菜单打开「零点续币」。默认安装到 `%LOCALAPPDATA%\Programs\AfterHours`，卸载保留额外安装的卡带和存档。本版未签名，Windows 可能提示未知发布者，可按[发行说明](docs/releases/v2026.12.1.md)核对校验值。
+安装版运行 `AfterHours-v2026.12.2-Setup-x64.exe`，然后从开始菜单打开「零点续币」。默认安装到 `%LOCALAPPDATA%\Programs\AfterHours`，卸载保留额外安装的卡带和存档。新装或覆盖更新成功后，安装程序会自动删除本次运行的 Setup 文件。取消、安装失败或文件不可删除时会保留。免安装版和卡带 ZIP 不受影响。本版未签名，Windows 可能提示未知发布者，可按[发行说明](docs/releases/v2026.12.2.md)核对校验值。
 
-免安装版完整解压 `AfterHours-v2026.12.1-win-x64.zip` 后运行 `AfterHours.exe`。程序会从同目录读取 `assets/`、`content/`、`expansions/`，保留同包的 PCK 和运行库文件夹。无需安装编辑器、联网、账号或数据库。
+免安装版完整解压 `AfterHours-v2026.12.2-win-x64.zip` 后运行 `AfterHours.exe`。程序会从同目录读取 `assets/`、`content/`、`expansions/`，保留同包的 PCK 和运行库文件夹。无需安装编辑器、联网、账号或数据库。
 
 - 单击、空格或回车推进，左箭头或滚轮上翻回退，按住 Ctrl 快进到下一个选择。H 隐藏界面，单击恢复。
 - F5 / F9 打开存档 / 读档。右键或 Esc 打开设置，F11 切换全屏。
-- 选择“游戏机”可直接玩内置和扩展卡带。Esc 暂停，R 重置，Q 退出本局。剧情挑战页可以换卡，也可直接跳过。跳过有独立反应。
+- 在「游戏机」里按 Esc 暂停、R 重试原局、Q 退出。随包卡带还可按 N 换一局。剧情挑战页可以换卡，也可直接跳过。跳过有独立反应。
 - 共有 8 个结局。推荐在分线选择前留一个手动档。完成 5 个个人结局后，可读回之前的分线存档选择新增入口。
 
 ### Android ARM64
 
-在 Android 7.0 及以上的 ARM64 设备上[下载安装 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.1/AfterHours-v2026.12.1-android-arm64.apk)（约 91 MiB）即可离线游玩，运行库、剧情、图片、视频、配乐和基础卡带都在包内。首次启动会解包到应用私有目录。游戏横屏全屏运行，轻触推进，点「上一句」回退，对话中用系统返回打开设置。手机构建、模拟器测试和真机验收范围见 [Android 指南](docs/next-mobile.md)。
+在 Android 7.0 及以上的 ARM64 设备上[下载安装 APK](https://github.com/nilesthump/galgame/releases/download/v2026.12.2/AfterHours-v2026.12.2-android-arm64.apk)（约 91 MiB）即可离线游玩，运行库、剧情、图片、视频、配乐和基础卡带都在包内。首次启动会解包到应用私有目录。新装或更新后首次启动会直接请求系统存储授权，已有权限时自动清理。Android 11 及以上显示「所有文件访问权限」。授权后，游戏只在系统下载目录的顶层查找 APK，逐字节比对已安装包，每次最多删除一份完全相同的文件。拒绝可以正常游玩，同一构建不会反复请求。稍后可从标题页「设置」点「自动清理安装包」重试。外部脚本也能使用授予游戏的权限，请只运行可信卡带。游戏横屏全屏运行，轻触推进，点「上一句」回退，对话中用系统返回打开设置。手机构建、模拟器测试和真机验收范围见 [Android 指南](docs/next-mobile.md)。
+
+## 游戏机 · 自由闯关
+
+从标题页进入「游戏机」，三张随包卡带各有 6 关，按顺序解锁。每次选关都生成新布局。想复盘就重新开始，想在同一难度换题就点「换一局」。过关可直接进入下一关，进度和每关最高分自动保存。
+
+| 卡带 | 自由玩法 |
+| --- | --- |
+| 接线深夜档 | 旋转线缆，接通左上入口和右下出口。后面的线路更长，还要绕开损坏格。 |
+| 流星快递 | 在五条航道间切换，收集信号星并避开障碍。后面的波次更密，耐久也更少。 |
+| 海底交换机 | 点击信标，翻转自身和相邻灯的亮灭状态。第 3 关起会出现沿对角线联动的信标，全部点亮即可过关。 |
+
+剧情挑战保留固定布局，《海底交换机》在剧情中仍是接线关。闯关不会推进剧情，剧情成绩也不会替你解锁自由关卡。
 
 ## 给工牌签名
 
@@ -38,7 +50,7 @@
 ## 剧情与回忆相册
 
 - 五条个人线各有一段主角的往事、一段由玩家选择的同伴往事和两段专属长篇。每条线都有自己的选择、挑战和结局。读过其他线的玩家可能再次碰到同一段往事，按住 Ctrl 可以快进。
-- 每条个人线有两段不同的视频 CG。高分和通过共用一段，台词不同。未通过播放另一段。直接跳过挑战时只演出对应的对话。自由游戏只记录最高分。
+- 每条个人线有两段不同的视频 CG。高分和通过共用一段，台词不同。未通过播放另一段。直接跳过挑战时只演出对应的对话。自由闯关不会触发剧情演出。
 - 点击画面、空格、回车、Esc 或右键均可跳过视频。进入演出即解锁，标题页的「回忆相册 → 视频 CG」可以重播。读档从结算台词开始。视频和紧接着的结算台词共用同一首配乐。相册重播也会响起对应音乐，短片文件本身无音轨。
 - [五位角色的原始证件照、人物设定和创作检查项](docs/characters.md)用于剧情和美术协作。
 
@@ -67,13 +79,13 @@
 
 ## 安装外部小游戏
 
-**Windows 和 Android** 都可以在「游戏机」点与游戏卡片等大的「＋ 导入卡带」，通过系统文件选择器打开 `AfterHours-v2026.12.1-orbit.zip`。无需手动解压或重启。点新出现的《星轨弹射》卡片，确认信任插件来源后即可游玩。
+**Windows 和 Android** 都可以在「游戏机」点与游戏卡片等大的「＋ 导入卡带」，通过系统文件选择器打开 `AfterHours-v2026.12.2-orbit.zip`。无需手动解压或重启。点《星轨弹射》并确认来源。自由游玩时每次从列表启动都会重新生成星图，同色星晶可一发击碎。已装旧卡的玩家需先移除旧卡再导入新版 ZIP。
 
 **Windows** 会把通过校验的卡带安装到 `AfterHours.exe` 旁的 `expansions/<id>/`。也可以直接把 ZIP 或已解压的卡带文件夹放进 `expansions/`，再进入「游戏机」或点「重新扫描」。自动导入会保留原 ZIP。损坏的 ZIP 或卡带目录会单独显示为不可用卡片，点击提示「该游戏暂不可用」。修好或移走对应文件后重新扫描即可。
 
 **Android** 将导入的卡带保存在应用私有目录。点「移除」可卸载用户卡带，最高分和剧情进度会保留。
 
-- A · 内置接线与飞行用 C# 实现，`expansions/relay` 是接线玩法的附加关卡。
+- A · 接线、飞行和信标联动由 C# 实现。纯数据卡带可在清单中用 `freePlay` 选择自由玩法。
 - B · 外置小游戏自带 `manifest.json` 和 `.gd` 脚本，独立实现画面、输入、规则与计分。宿主提供暂停、重开、退出和分数结算，无需为新玩法重编本体。
 - **只运行可信插件。** 导入和扫描只做格式校验，不执行脚本。脚本启动后与本体共用进程及权限，没有沙箱保护。详见[安装方法、插件接口和验证方式](docs/arcade.md)。
 
@@ -132,7 +144,7 @@
 
 ## 存档
 
-Windows 默认位置为 `%APPDATA%/Godot/app_userdata/AfterHours/saves/`，Android 使用应用私有的 `user://saves/`。自动档 `slot-0.json`，手动档 `slot-1.json` 到 `slot-6.json`，跨周目解锁、设置和高分记录在 `profile.json`。写入采用同目录临时文件替换，保留上一版 `.bak`。回退和读取早期存档不清除已经解锁的结局。读档不还原操作到一半的小游戏。中途退出程序后，未结算的挑战回到开局前。
+Windows 默认位置为 `%APPDATA%/Godot/app_userdata/AfterHours/saves/`，Android 使用应用私有的 `user://saves/`。自动档 `slot-0.json`，手动档 `slot-1.json` 到 `slot-6.json`，跨周目解锁、设置、卡带高分与自由闯关进度记录在 `profile.json`。写入采用同目录临时文件替换，保留上一版 `.bak`。回退和读取早期存档不清除已经解锁的结局。读档不还原操作到一半的小游戏。中途退出程序后，未结算的挑战回到开局前。
 
 ## 开发和验证
 

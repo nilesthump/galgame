@@ -6,7 +6,7 @@ on:
     paths: ['src/**', 'tests/**', 'tools/android/**', '.github/workflows/android.yml', 'content/**', 'assets/**', 'expansions/**', '*.csproj', '*.godot', 'icon*.png', 'icon*.png.import', 'export_presets.cfg']
   push:
     branches: [main]
-    paths: ['src/**', 'tests/**', 'tools/android/**', '.github/workflows/android.yml', 'content/**', 'assets/**', 'expansions/**', '*.csproj', '*.godot', 'icon*.png', 'icon*.png.import', 'export_presets.cfg']
+    # Release commits can contain just notes or version metadata.
 
 permissions:
   contents: read
@@ -54,8 +54,8 @@ jobs:
           dotnet run --project tests/Checks.csproj -- .
           python3 tools/android/build.py --test --x64 --code "$GITHUB_RUN_NUMBER"
           python3 tools/android/build.py --test --code "$GITHUB_RUN_NUMBER"
-      - name: Start Android, open the arcade and import a real ZIP
-        timeout-minutes: 9
+      - name: Test APK cleanup, play all three stage modes and import a real ZIP
+        timeout-minutes: 12
         run: |
           set -euo pipefail
           sudo chown "$USER" /dev/kvm
@@ -80,7 +80,7 @@ jobs:
           adb shell input keyevent 82
           adb shell settings put system accelerometer_rotation 0
           adb shell settings put system user_rotation 1
-          adb install dist/*x86_64-test.apk
+          adb install "dist/AfterHours-$(cat VERSION)-android-x86_64-test.apk"
           zip -q out/orbit.zip expansions/orbit/{manifest.json,main.gd}
           adb push out/orbit.zip /sdcard/Download/orbit.zip
           python3 tools/android/smoke.py

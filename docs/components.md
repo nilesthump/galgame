@@ -1,6 +1,6 @@
 # 《零点续币》构件设计
 
-**v2026.12.1**　[总体架构与验证](architecture.md) · [卡带协议](arcade.md) · [返回首页](../README.md)
+**v2026.12.2**　[总体架构与验证](architecture.md) · [卡带协议](arcade.md) · [返回首页](../README.md)
 
 排查问题时先区分三个对象。`Book` 描述所有可能的剧情，`Session` 记录这个周目走到了哪一句，`Main` 把该位置呈现给玩家。换页可以销毁当前控件，剧情位置和持久化进度各有自己的生命周期。
 
@@ -18,7 +18,7 @@ flowchart TD
     Cart -->|宿主传入所选卡带| Play["StartCabinet"]
     Play -->|内置规则| A["Cabinet"]
     Play -->|独立脚本| B["PluginHost"]
-    A --> Logic["Cable 或 Dash"]
+    A --> Logic["Cable、Dash 或 Tide"]
     B --> Script["外部 Control 实例"]
 ```
 
@@ -34,7 +34,7 @@ flowchart TD
 | [Session.cs](../src/Core/Session.cs) | `At`、`Past`、`Hero` 和共享的 `Profile` 引用 | `Step`、`Choose`、`Settle`、`Undo`、`Restore` 操作位置。该文件也包含独立的文件读写类 `Saves` |
 | [Music.cs](../src/Music.cs) 与 [Movies.cs](../src/Movies.cs) | 常驻音乐播放器和当前短片 | `Cue` 选曲，`FadeMusic` 每帧混音，`PlayMovie` 管理短片、解锁和返回动作 |
 
-`src/Core`、[Catalog](../src/Arcade/Catalog.cs)、[Cable](../src/Arcade/Cable.cs) 和 [Dash](../src/Arcade/Dash.cs) 仅依赖 .NET。新增规则时，将可独立检查的数据和计算留在这些文件中，将 Godot 控件、输入事件和媒体播放放在宿主一侧。[Checks.csproj](../tests/Checks.csproj) 会把这些纯 C# 源码编入独立测试程序。
+`src/Core`、[Catalog](../src/Arcade/Catalog.cs)、[Cable](../src/Arcade/Cable.cs)、[Dash](../src/Arcade/Dash.cs)、[Tide](../src/Arcade/Tide.cs) 和 [FreeBoards](../src/Arcade/FreeBoards.cs) 仅依赖 .NET。新增规则时，将可独立检查的数据和计算留在这些文件中，将 Godot 控件、输入事件和媒体播放放在宿主一侧。[Checks.csproj](../tests/Checks.csproj) 会把这些纯 C# 源码编入独立测试程序。
 
 ## 2. 剧情文件怎样进入存档
 
@@ -51,7 +51,7 @@ flowchart TD
     Position --> Save["Slot · 当前与历史位置"]
 ```
 
-一个 session 文件存放一场戏。运行时的 `Session` 对象管理整个周目。v2026.12.1 的 247 个剧情文件包含 23 个共享往事文件。按各个入口展开后，224 个普通节点加上 153 个往事节点，共有 377 个可供存档定位的节点。
+一个 session 文件存放一场戏。运行时的 `Session` 对象管理整个周目。v2026.12.2 的 247 个剧情文件包含 23 个共享往事文件。按各个入口展开后，224 个普通节点加上 153 个往事节点，共有 377 个可供存档定位的节点。
 
 「跳过本节」只处理当前节点的文字对话。静态 CG 和视频期间，不提供剧情倍速和跳过本节按钮。`Episode.WarnOnSkip` 根据 `important`、签名、选项、挑战、结局及演出信息决定是否显示红字提醒。确认后，`Session.SkipToBoundary()` 把位置移到本节最后一句。普通节点可进入下一节，交互节点仍需玩家操作，结局保留最后一句。取消跳过则保持原位置。
 
@@ -86,10 +86,12 @@ sequenceDiagram
             H->>G: start(info)
             G-->>H: finished(score)
         end
-        H->>H: 清理本局并按卡带 ID 更新最高分
+        H->>H: 处理本局成绩
         alt 来自剧情
             H->>S: Settle(score)
-        else 来自自由游戏
+        else 自由闯关
+            H->>H: 保存分关最高分，可继续下一关
+        else 其他自由卡带
             H->>H: 返回卡带列表
         end
     end
@@ -97,12 +99,14 @@ sequenceDiagram
 
 **发现与导入**　[系统选择器](../src/MobileFiles.cs)和 Windows 手动放包共用 [ZIP 导入器](../src/Core/MobileFiles.cs)。[Catalog.Scan](../src/Arcade/Catalog.cs) 读取公共文案，再检查内置、随包和用户卡带。先通过校验的 ID 优先。Windows 游戏机还扫描 `expansions/*.zip`。安装前先在临时目录检查清单与入口，保留原包。异常路径单独回传给[游戏机](../src/Menus.cs)绘制红叉卡片，不参与启动、成绩或剧情换卡。脚本只有在玩家确认后才会编译执行。启动失败会将该卡标记为不可用，重新扫描可重试。
 
-**启动。** `kind` 决定执行方式，`External` 表示目录来源。因此 [relay](../expansions/relay/manifest.json) 虽在扩展目录，仍使用 A 的接线引擎。B 的 [orbit](../expansions/orbit/manifest.json) 自带[玩法脚本](../expansions/orbit/main.gd)，仅在玩家确认后由宿主读入。
+**启动。** `External` 标记目录来源，`kind` 决定固定关卡的规则或脚本入口。数据卡带可另填 `freePlay`。例如 [relay](../expansions/relay/manifest.json) 在剧情中使用固定接线板，在游戏机中使用 `tide` 联动信标。[orbit](../expansions/orbit/main.gd) 在玩家确认后才会加载，剧情收到 `free_seed = 0`，自由局收到正整数种子。
+
+**关卡。** 每张启用 `freePlay` 的数据卡带有 6 关。`FreeBoards` 根据关号和种子生成接线板或飞行波次。`Tide` 从全亮状态反推初始局面，每次点击翻转一组灯。重试复用种子，换一局更换种子。即使卡带 ID 相同，剧情成绩也不会解锁自由关。
 
 | 契约 | A · 内置规则 | B · 独立玩法 |
 | --- | --- | --- |
-| 实例 | [Cabinet](../src/Arcade/Cabinet.cs) 临时覆盖剧情页。接线用端口位掩码追踪通路，飞行按最多 1/120 秒的子步判定碰撞 | [PluginHost](../src/PluginHost.cs) 重新检查并加载入口，要求直接继承 `Control`，接收 `start(info: Dictionary)` 并声明 `finished(score: int)` |
-| 暂停与重开 | `Cabinet` 持有准备、运行、暂停、胜负和关闭状态。重置时创建新规则对象 | 宿主控制根节点的 `ProcessMode`。重开沿用已加载的脚本并新建实例，下一次从列表启动才重读源文件 |
+| 实例 | [Cabinet](../src/Arcade/Cabinet.cs) 接管当前输入。接线用端口位掩码追踪通路，飞行按最多 1/120 秒的子步判定碰撞 | [PluginHost](../src/PluginHost.cs) 重新检查并加载入口，要求直接继承 `Control`，接收 `start(info: Dictionary)` 并声明 `finished(score: int)` |
+| 暂停与重开 | `Cabinet` 持有准备、运行、暂停、胜负和关闭状态。重试时用相同布局创建新规则对象 | 宿主控制根节点的 `ProcessMode`。重开沿用已加载的脚本和原种子并新建实例，下一次从列表启动才重读源文件 |
 | 结算一次 | `Close` 清空回调后再调用它，宿主释放柜机 | `Finish` 比对当前实例，清理后将分数限制为 0 至 100，忽略旧实例或重复信号 |
 | 用户放弃 | 未获胜时退出返回 0，已胜利时退出保留成绩 | 宿主的退出动作返回 0，取消启动授权则回到之前的选择页 |
 
@@ -145,7 +149,9 @@ sequenceDiagram
 | 文件 | 内容 | 生命周期 |
 | --- | --- | --- |
 | `slot-0.json`、`slot-1.json` 到 `slot-6.json` | `current`、`past`、`saved`、`hero` | 自动档和六个手动档。每档独立记录姓名与位置，历史最多 512 条 |
-| `profile.json` | `endings`、`movies`、`best`、`music`、`speed`、`playbackRate`、`fullscreen` | 跨周目共享。`speed` 为设置中的文字速度，`playbackRate` 为剧情倍速，旧档默认 1×。读档和回退不会降低最高分或撤销已解锁内容 |
+| `profile.json` | `endings`、`movies`、`best`、`stageBest`、`music`、`speed`、`playbackRate`、`fullscreen` | 跨周目共享。`speed` 为设置中的文字速度，`playbackRate` 为剧情倍速，旧档默认 1×。读档和回退不会降低最高分或撤销已解锁内容 |
+
+`best` 按卡带 ID 保存最高分。`stageBest` 仅记录自由闯关，以 `卡带ID:关号` 为键，例如 `"relay:3": 94` 表示《海底交换机》第 3 关最高 94 分。`Profile.Cleared` 从第 1 关起连续统计 60–100 分的记录，开放下一关。旧档缺少此字段时从第 1 关开始。
 
 `Saves.Write` 先写同目录的 `.json.tmp`。新档用 `File.Move`，覆盖已有档用 `File.Replace` 并保留上一版 `.json.bak`。写入失败会在界面提示。自动档、手动档与全局进度分别写入，跨文件没有事务保证。
 

@@ -11,6 +11,13 @@ const STARS := [
 	Vector2(460, 572), Vector2(344, 371), Vector2(158, 243), Vector2(160, 516),
 	Vector2(700, 572), Vector2(816, 371), Vector2(1002, 243), Vector2(1000, 516)
 ]
+# Distances along a reflected ray, clear of the other four keyboard trajectories.
+# The left and right shots share the same stops by mirror symmetry.
+const STOPS := {
+	0: [201, 298, 395, 492],
+	30: [310, 416, 661, 853, 1315, 1425],
+	60: [155, 258, 779, 990, 1400, 1975]
+}
 const GOLD := Color("ffbc60")
 const MINT := Color("58dfca")
 const LILAC := Color("b6abff")
@@ -20,6 +27,7 @@ const RIM := Color("23455c")
 
 var words: Dictionary
 var tips: Array
+var stars: Array
 var remaining: Array
 var ammo := SHOTS
 var angle := 0.0
@@ -35,10 +43,41 @@ var submitted := false
 
 
 func start(info: Dictionary) -> void:
-	words = info.strings
-	tips = info.instructions
-	remaining = STARS.duplicate()
+	words = info.strings.duplicate()
+	tips = info.instructions.duplicate()
+	var free_seed := int(info.get("free_seed", 0))
+	if free_seed > 0:
+		words.heading = words.free_heading
+		tips[2] = words.free_tip
+		stars = constellation(free_seed)
+	else:
+		stars = STARS
+	remaining = stars.duplicate()
 	aim(0.0)
+
+
+# Assign a distinct playable ray to each colour. Reuse aim() so even the
+# crystals beyond a second reflection are reachable in three shots total.
+func constellation(free_seed: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = free_seed
+	var angles := [0, -60, -30, 30, 60]
+	var rays: Array[int] = []
+	for i in 3:
+		rays.append(angles.pop_at(rng.randi_range(0, angles.size() - 1)))
+	var result: Array[Vector2] = []
+	for ray in rays:
+		aim(ray)
+		var stops: Array = STOPS[absi(ray)].duplicate()
+		for i in (3 if result.is_empty() else 4):
+			var distance := float(stops.pop_at(rng.randi_range(0, stops.size() - 1))) + rng.randf_range(-12, 12)
+			for j in range(1, path.size()):
+				var length := path[j - 1].distance_to(path[j])
+				if distance <= length:
+					result.append(path[j - 1].move_toward(path[j], distance))
+					break
+				distance -= length
+	return result
 
 
 # Trace the same mirror intersections for the aiming guide and the live ball.
@@ -215,8 +254,8 @@ func chart() -> void:
 			var dir := Vector2.UP.rotated(deg_to_rad(i * 30))
 			draw_line(ball + dir * 60, ball + dir * 76, DIM, 3, true)
 		draw_line(ball, ball.move_toward(path[1], 88), GOLD, 5, true)
-	for i in STARS.size():
-		crystal_at(STARS[i], i)
+	for i in stars.size():
+		crystal_at(stars[i], i)
 	for item in flashes:
 		var t: float = (time - item.at) / 0.45
 		var ink := Color(PALE, 1.0 - t)
@@ -238,7 +277,7 @@ func dashboard() -> void:
 	draw_rect(panel, RIM, false, 2)
 	caption(words.heading, 1170, 184, 36, PALE)
 	caption(words.hits, 1170, 244, 23, DIM)
-	caption(words.fraction % [STARS.size() - remaining.size(), STARS.size()], 1167, 318, 58, MINT)
+	caption(words.fraction % [stars.size() - remaining.size(), stars.size()], 1167, 318, 58, MINT)
 	caption(words.ammo, 1170, 386, 23, DIM)
 	for i in SHOTS:
 		var p := Vector2(1320 + 44 * i, 377)

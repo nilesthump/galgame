@@ -28,7 +28,7 @@ public partial class Main : Control
     private string T(string key) => IsMobileLayout && _words.TryGetValue("mobile." + key, out var text)
         ? text : _words.GetValueOrDefault(key, key);
     private string F(string key, params object[] args) => string.Format(T(key), args);
-    private enum Page { Home, Game, Signature, Prompt, Ending, Log, Arcade, Plugin, Saves, Settings, Gallery, Movie, Screenshot, Confirm, Fatal }
+    private enum Page { Home, Stages, Game, Signature, Prompt, Ending, Log, Arcade, Plugin, Saves, Settings, Gallery, Movie, Screenshot, Confirm, Fatal }
     private Page _page;
     private Action _escape;
     private List<Episode> Endings => _book.Nodes.Values.Where(x => x.Ending != null).ToList();
@@ -55,6 +55,7 @@ public partial class Main : Control
         _profile.Endings ??= new();
         _profile.Movies ??= new();
         _profile.Best ??= new();
+        _profile.StageBest ??= new();
         _profile.Speed = Math.Clamp(_profile.Speed, 0, 3);
         _profile.Music = Math.Clamp(_profile.Music, 0, 10);
         Theme = new Theme {DefaultFont = new SystemFont {
@@ -69,7 +70,7 @@ public partial class Main : Control
             _book = Book.Open(_root, _words);
             LoadMusic();
             if (!IsMobileLayout && _profile.Fullscreen) SetScreen();
-            Home();
+            Startup();
             GetTree().AutoAcceptQuit=false;
             if (pluginCheck) CheckPlugin(args[1], args[2]);
             else if (_smoke) Smoke();
@@ -121,7 +122,18 @@ public partial class Main : Control
         History();
         ArcadeMenu();
         // A normal smoke test must never run installed scripts.
-        foreach (var c in Scan().Where(c => c.Kind != "gdscript")) { StartCabinet(c, false); CloseCabinet(); }
+        foreach (var c in Scan().Where(c => c.Kind != "gdscript"))
+        {
+            if (c.FreePlay != "")
+            {
+                OpenStages(c);
+                PlayStage(c, 1);
+                if (_cabinet == null) throw new InvalidDataException(c.Id);
+                CloseCabinet();
+            }
+            PlayFixed(c, true);
+            CloseCabinet();
+        }
         SmokeMovie();
     }
 
@@ -320,6 +332,7 @@ public partial class Main : Control
             {
                 GetTree().Paused = false;
                 UpdateMobileLayout();
+                if (_pendingStorage != null) Callable.From(ResumeCleanup).CallDeferred();
             }
         }
         if (what==NotificationApplicationFocusOut && _plugin!=null && !_pauseMask.Visible) TogglePluginPause();

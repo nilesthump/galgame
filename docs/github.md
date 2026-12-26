@@ -16,7 +16,7 @@ dotnet build AfterHours.csproj
 dotnet run --project tests/Checks.csproj -- .
 ```
 
-每个 PR、推送到 `main` 的提交和手动触发的工作流都会运行 [verify-windows](../.github/workflows/ci.yml)。Windows 作业还会导出游戏、复制外部数据，用 150 秒超时启动发行包，逐段播放十段视频至结束并检查日志中的 `AFTERHOURS_OK`。再对同一份 Windows 程序运行插件集成测试，验证运行中安装、启动、正常按键通关、分数写入、剧情切换卡带、视频触发、结算存档、跳过和卸载，并检查本体文件未变化。通过后可在 Actions 对应运行的 Artifacts 分别下载 `AfterHours-win-x64.zip` 和 `AfterHours-orbit.zip`。
+每个 PR、推送到 `main` 的提交和手动触发的工作流都会运行 [verify-windows](../.github/workflows/ci.yml)。Windows 作业还会导出游戏、复制外部数据，用 150 秒超时启动发行包，逐段播放十段视频至结束并检查日志中的 `AFTERHOURS_OK`。再对同一份 Windows 程序运行插件集成测试，验证运行中安装、启动、正常按键通关、分数写入、剧情切换卡带、视频触发、结算存档、跳过和卸载，并检查本体文件未变化。安装测试使用独立副本，检查新装和覆盖更新成功后只清理本次安装包，失败时保留副本。通过后可在 Actions 对应运行的 Artifacts 分别下载 `AfterHours-win-x64.zip` 和 `AfterHours-orbit.zip`。
 
 提交问题时可选用问题反馈或改进建议表单。PR 请说明验证步骤，以及是否影响旧存档和扩展卡带。
 
@@ -55,7 +55,7 @@ pwsh -File tools/protect-main.ps1
 1. 更新 `VERSION`、[project.godot](../project.godot) 的 `config/version` 和[导出配置](../export_presets.cfg) 中的 Windows 四段式文件及产品版本、Android 版本名与构建号。同步修改[首页](../README.md)和[展示页](../site/index.html)的版本及下载地址，撰写 `docs/releases/<版本>.md`。示例见 [v2026.12.1](releases/v2026.12.1.md)。
 2. 按[总体架构的验证清单](architecture.md)核对变化。用 [Game footage](../.github/workflows/footage.yml) 录制并检查预告，更新 `site/captures/` 的四张实机截图。保留角色标志性饰品，检查镜头内没有男主。
 3. 由所有者推送到 `main`，或通过 PR 合入。**发布提交的完整提交信息必须只有一行**，例如 `Release v2026.12.1`。普通提交、PR 验证或手动运行 Windows 工作流不会创建版本。
-4. [Windows 工作流](../.github/workflows/ci.yml)并行执行导出安装测试和实机录制，两项都通过才给当前提交打标签。发布作业下载同一次运行的产物，为两个 ZIP 加版本名，连同安装程序、实机 MP4、`SHA256SUMS.txt` 上传至 Release。随后调用 [Pages](../.github/workflows/pages.yml) 核对发布附件和校验清单，根据发行标签和各平台安装包的构建标签自动生成 `version.json`，与预告和网页一起部署到[项目站点](https://nilesthump.github.io/galgame/)。
+4. [Windows 工作流](../.github/workflows/ci.yml)并行执行导出安装测试和实机录制，两项都通过，且双平台发布时同一提交的 Android 验证通过，才给当前提交打标签。发布作业下载同一次运行的产物，为两个 ZIP 加版本名，连同安装程序、实机 MP4、`SHA256SUMS.txt` 上传至 Release。随后调用 [Pages](../.github/workflows/pages.yml) 核对发布附件和校验清单，根据发行标签和各平台安装包的构建标签自动生成 `version.json`，与预告和网页一起部署到[项目站点](https://nilesthump.github.io/galgame/)。
 5. 发布失败先检查是否已存在同名标签或草稿。仅网页失败时单独重跑 Game showcase。发布后打开下载区、预告及各角色主题曲，核对下载文件名和校验值。只改站点可直接更新 `site/`，独立部署不会重建安装包。
 
 ### 已签名的 Android 安装包

@@ -12,15 +12,22 @@ public partial class Cabinet : Control
     private Mode _mode = Mode.Closed;
     private Cartridge _cart = null!;
     private Action<int>? _finished;
+    private Cartridge _source = null!;
+    private int _stage, _seed;
+    private string _stageName = "";
+    private Action<int>? _record;
+    private Action<bool>? _returnToStages;
+    private Tide? _tide;
     private Dash? _dash;
     private Cable? _cable;
     private int _cell, _axis;
     private float _time, _repeat;
     private Vector2 _mouse = new(-100, -100);
     private string L(string key) => _cart.Labels[key];
-    private int Score => _cable?.Score ?? _dash!.Score;
+    private int Score => _cable?.Score ?? _tide?.Score ?? _dash!.Score;
 
     private static readonly Rect2 Field = new(70, 160, 938, 628);
+    private static readonly Rect2 ShuffleBox = new(1272, 42, 258, 84);
     private Rect2 ActionBox => new(1060, 578, 470, TouchLayout ? 96 : 74);
     private Rect2 RetryBox => new(1060, TouchLayout ? 694 : 670, 226, TouchLayout ? 94 : 60);
     private Rect2 ExitBox => new(1304, TouchLayout ? 694 : 670, 226, TouchLayout ? 94 : 60);
@@ -30,34 +37,77 @@ public partial class Cabinet : Control
 
     public bool TouchLayout { get; set; }
 
-    public void Start(Cartridge cart, Action<int> completed)
+    public void StartStage(Cartridge cart, int stage, string name, Action<int> record, Action<bool> done)
     {
-        _cart = cart;
+        _stage = stage;
+        _stageName = name;
+        _record = record;
+        _returnToStages = done;
+        Start(cart, null);
+    }
+
+    public void Start(Cartridge cart, Action<int>? completed)
+    {
+        _source = cart;
         _finished = completed;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Stop;
         FocusMode = FocusModeEnum.All;
         GrabFocus();
-        Reset();
+        NewBoard();
+    }
+
+    private void NewBoard()
+    {
+        var previous = _cart;
+        var lastTide = _tide;
+        for (int i=0; i<16; i++)
+        {
+            _seed = Random.Shared.Next(1, int.MaxValue);
+            _cart = _stage > 0 && _source.FreePlay != "tide"
+                ? FreeBoards.Generate(_source,_stage,_seed) : _source;
+            Reset();
+            if (previous == null || _stage == 0) break;
+            if (_tide != null && lastTide != null)
+            {
+                if (Enumerable.Range(0,_tide.Width*_tide.Height).Any(cell =>
+                    _tide.IsDiagonal(cell) != lastTide.IsDiagonal(cell) ||
+                    _tide.IsLit(cell) != lastTide.IsLit(cell))) break;
+            }
+            else if (!_cart.Board.SequenceEqual(previous.Board) || !_cart.Turns.SequenceEqual(previous.Turns)
+                     || !_cart.Waves.SequenceEqual(previous.Waves)) break;
+        }
     }
 
     private void Reset()
     {
-        _cable = _cart.Kind == "cable" ? new Cable(_cart) : null;
+        _tide = _stage > 0 && _source.FreePlay == "tide" ? new Tide(_stage,_seed) : null;
+        _cable = _tide == null && _cart.Kind == "cable" ? new Cable(_cart) : null;
         _dash = _cart.Kind == "dash" ? new Dash(_cart) : null;
         _axis = _cell = 0;
-        _time = 0;
+        _time = _repeat = _pulseStart = 0;
+        _pulseMove = 0;
         _mode = Mode.Ready;
         QueueRedraw();
     }
 
-    private void Close(int score)
+    private void Win()
+    {
+        _mode = Mode.Win;
+        _record?.Invoke(Score);
+    }
+
+    private void Close(int score, bool advance = false)
     {
         _mode = Mode.Closed;
         ReleaseFocus();
         var done = _finished;
         _finished = null;
+        var back = _returnToStages;
+        _record = null;
+        _returnToStages = null;
         done?.Invoke(score);
+        back?.Invoke(advance && _stage < Core.Profile.StageCount);
     }
 
     private void ActionPressed()
@@ -66,7 +116,12 @@ public partial class Cabinet : Control
         switch (_mode)
         {
             case Mode.Playing: _mode = Mode.Pause; break;
-            case Mode.Win: Close(Score); break;
+            case Mode.Win when _stage == Core.Profile.StageCount:
+            case Mode.Fail when _stage > 0:
+                NewBoard();
+                _mode = Mode.Playing;
+                break;
+            case Mode.Win: Close(Score, true); break;
             case Mode.Fail: Close(0); break;
             default: _mode = Mode.Playing; break;
         }
@@ -90,12 +145,18 @@ public partial class Cabinet : Control
         {
             _mouse = GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
             bool click = e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left };
-            if (click && ExitBox.HasPoint(_mouse)) Close(_mode == Mode.Win ? Score : 0);
+            if (click && _stage > 0 && ShuffleBox.HasPoint(_mouse)) NewBoard();
+            else if (click && ExitBox.HasPoint(_mouse)) Close(_mode == Mode.Win ? Score : 0);
             else if (click && RetryBox.HasPoint(_mouse)) Reset();
             else if (click && ActionBox.HasPoint(_mouse)) ActionPressed();
             else if (_mode == Mode.Playing && Field.HasPoint(_mouse))
             {
-                if (_cable != null)
+                if (_tide != null)
+                {
+                    int index = TideCell(_mouse);
+                    if (index >= 0) { _cell = index; if (click) Turn(); }
+                }
+                else if (_cable != null)
                 {
                     var p = (_mouse - BoardOrigin) / Tile;
                     if (p.X >= 0 && p.X < _cable.Width && p.Y >= 0 && p.Y < _cable.Height)
@@ -122,6 +183,7 @@ public partial class Cabinet : Control
         switch (k.Keycode)
         {
             case Key.Q: Close(_mode == Mode.Win ? Score : 0); return;
+            case Key.N when _stage > 0: NewBoard(); return;
             case Key.R: Reset(); return;
             case Key.Enter: case Key.KpEnter: ActionPressed(); return;
             case Key.Escape:
@@ -129,11 +191,11 @@ public partial class Cabinet : Control
                 return;
         }
         if (_mode != Mode.Playing) return;
-        if (_cable != null)
+        if (_cable != null || _tide != null)
         {
             int dy = k.Keycode switch { Key.Up or Key.W => -1, Key.Down or Key.S => 1, _ => 0 };
-            var w = _cable.Width;
-            _cell = Math.Clamp(_cell / w + dy, 0, _cable.Height - 1) * w + Math.Clamp(_cell % w + dx, 0, w-1);
+            int w = _cable?.Width ?? _tide!.Width, h = _cable?.Height ?? _tide!.Height;
+            _cell = Math.Clamp(_cell / w + dy, 0, h - 1) * w + Math.Clamp(_cell % w + dx, 0, w-1);
             if (k.Keycode == Key.Space) Turn();
         }
         else if (dx != 0 && _dash != null)
@@ -146,8 +208,9 @@ public partial class Cabinet : Control
 
     private void Turn()
     {
-        _cable!.Turn(_cell);
-        if (_cable.Won) _mode = Mode.Win;
+        if (_tide != null) _tide.Tap(_cell);
+        else _cable!.Turn(_cell);
+        if (_tide?.Won == true || _cable?.Won == true) Win();
     }
 
     public override void _Process(double delta)
@@ -165,7 +228,7 @@ public partial class Cabinet : Control
                     _repeat = .135f;
                 }
                 _dash.Step(dt);
-                if (_dash.Won) _mode = Mode.Win;
+                if (_dash.Won) Win();
                 else if (_dash.Lost) _mode = Mode.Fail;
             }
         }
@@ -194,7 +257,15 @@ public partial class Cabinet : Control
         DrawRect(new Rect2(70, 49, 7, 72), Teal);
         Text(L("name"), 100, 66, 18, Teal);
         Text(_cart.Title, 98, 118, 39, Paper);
-        Text(L(_cart.External ? "external" : "builtin"), 1400, 90, 21, Gold, 130);
+        if (_stage > 0)
+        {
+            Text(string.Format(L("freeStage"),_stage),510,71,22,Teal);
+            Text(_stageName,508,113,32,Paper);
+            for (int i=0; i<Core.Profile.StageCount; i++)
+                DrawRect(new Rect2(852+i*55,82,42,7),i+1==_stage ? Gold : i<_stage ? Teal : Edge);
+            ButtonBox(ShuffleBox,"newBoard");
+        }
+        else Text(L(_cart.External ? "external" : "builtin"), 1400, 90, 21, Gold, 130);
         DrawRect(Field, Deep);
         for (int x = 80; x < 1005; x += 24)
             for (int y = 170; y < 785; y += 24)
@@ -202,6 +273,7 @@ public partial class Cabinet : Control
         DrawRect(Field, Edge, false, 2);
         if (_cable != null) DrawCircuit(_cable);
         if (_dash != null) DrawFlight(_dash);
+        if (_tide != null) DrawTide(_tide);
 
         DrawRect(new Rect2(1060, 160, 470, 120), Panel);
         DrawLine(new(1295, 180), new(1295, 260), Edge, 2);
@@ -216,22 +288,36 @@ public partial class Cabinet : Control
             Counter(1295, "lives", _dash.Lives + " / " + _cart.Lives, Gold);
         }
 
+        else if (_tide != null)
+        {
+            Counter(1060, "par", _tide.Moves + " / " + _tide.Par, Teal);
+            Counter(1295, "lit", _tide.Lit + " / " + _tide.Width*_tide.Height, Gold);
+        }
+
         Text(L("help"), 1060, 338, 24, Teal);
         DrawLine(new(1185, 330), new(1530, 330), Edge, 2);
-        for (int i = 0; i < _cart.Instructions.Length; i++)
+        if (_tide != null)
+        {
+            for (int i=1; i<=5; i++)
+                Text(L("tide"+i),1060,346+i*38,23,Paper);
+        }
+        else for (int i = 0; i < _cart.Instructions.Length; i++)
             Text(_cart.Instructions[i], 1060, 384 + i*38, 23, Paper);
         ButtonBox(ActionBox, _mode switch
         {
-            Mode.Playing => "pause", Mode.Pause => "resume", Mode.Win => "continue",
+            Mode.Playing => "pause", Mode.Pause => "resume",
+            Mode.Win when _stage > 0 => _stage < Core.Profile.StageCount ? "nextStage" : "againFresh",
+            Mode.Fail when _stage > 0 => "againFresh",
+            Mode.Win => "continue",
             Mode.Fail => "continue", _ => "start"
         }, true);
-        ButtonBox(RetryBox, "retry");
-        ButtonBox(ExitBox, "exit");
+        ButtonBox(RetryBox, _stage > 0 ? "sameBoard" : "retry");
+        ButtonBox(ExitBox, _stage > 0 ? "toStages" : "exit");
         if (!TouchLayout)
         {
             Text(L("enterHint"), 1060, 778, 19, Dim, 470);
             DrawLine(new(70, 826), new(1530, 826), Edge, 1);
-            Text(L("keys"), 70, 870, 20, Dim, 1460);
+            Text(L(_stage > 0 ? "stageKeys" : "keys"), 70, 870, 20, Dim, 1460);
         }
 
         if (_mode == Mode.Playing) return;
@@ -242,10 +328,14 @@ public partial class Cabinet : Control
         DrawRect(banner, color, false, 2);
         var key = _mode switch
         {
-            Mode.Pause => "paused", Mode.Win => "won", Mode.Fail => "lost", _ => "ready"
+            Mode.Pause => "paused", Mode.Win when _stage == Core.Profile.StageCount => "allCleared",
+            Mode.Win => "won", Mode.Fail => "lost", _ => "ready"
         };
         Text(L(key), 222, 467, 38, color, 634);
-        var sub = _mode == Mode.Win ? L("score") + "    " + Score : _cart.Description;
+        var sub = _mode == Mode.Win ? L("score") + "    " + Score
+            : _stage == 0 ? _cart.Description
+            : _tide != null ? string.Format(L("tideRule"),_tide.Par)
+            : _dash != null ? string.Format(L("flightRule"),_cart.Goal) : L("cableRule");
         Text(sub, 222, 511, 19, Paper, 634);
     }
 

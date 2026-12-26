@@ -7,6 +7,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace AfterHours.Core;
 
@@ -16,6 +17,65 @@ public static class MobileFiles
 {
     public const int MaxZipBytes = 16 * 1024 * 1024;
     private const int MaxExtractedBytes = 32 * 1024 * 1024;
+
+    // Names only determine priority. The installed base APK is the sole content reference.
+    public static bool RemoveInstaller(string downloads, string installedPath)
+    {
+        static bool Linked(DirectoryInfo dir) =>
+            (dir.Parent is { } parent && Linked(parent)) || (dir.Attributes & FileAttributes.ReparsePoint) != 0;
+        static bool Official(FileInfo file) => Regex.IsMatch(file.Name,
+            @"\AAfterHours-v[0-9]{4}\.(?:0[1-9]|1[0-2])\.[0-9]+-android-arm64(?: ?\([1-9][0-9]*\))?\.apk\z",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        try
+        {
+            if (!Path.IsPathFullyQualified(downloads) || !Path.IsPathFullyQualified(installedPath)) return false;
+            var folder = new DirectoryInfo(downloads);
+            var installed = new FileInfo(installedPath);
+            // Android supplies the read-only base path. Ancestors of the app's
+            // own package directory may be inaccessible even when the APK is readable.
+            if (folder.Parent == null || Linked(folder) || installed.Directory is not { } source ||
+                ((source.Attributes | installed.Attributes) & FileAttributes.ReparsePoint) != 0 ||
+                !installed.Extension.Equals(".apk", StringComparison.OrdinalIgnoreCase) ||
+                !installed.Exists || installed.Length == 0) return false;
+
+            using var apk = installed.OpenRead();
+            var left = new byte[64 * 1024];
+            var right = new byte[left.Length];
+            var candidates = folder.EnumerateFiles("*", SearchOption.TopDirectoryOnly)
+                .Where(f => f.Extension.Equals(".apk", StringComparison.OrdinalIgnoreCase) &&
+                    !f.FullName.Equals(installed.FullName, StringComparison.OrdinalIgnoreCase) &&
+                    (f.Attributes & FileAttributes.ReparsePoint) == 0 && f.Length == apk.Length)
+                .OrderByDescending(Official).ThenByDescending(f => f.LastWriteTimeUtc);
+            foreach (var candidate in candidates)
+            {
+                var written = candidate.LastWriteTimeUtc;
+                bool Unchanged()
+                {
+                    candidate.Refresh();
+                    return (candidate.Attributes & FileAttributes.ReparsePoint) == 0 &&
+                        candidate.Length == installed.Length && candidate.LastWriteTimeUtc == written;
+                }
+                if (!Unchanged()) return false;
+                using (var copy = candidate.OpenRead())
+                {
+                    apk.Position = 0;
+                    int count;
+                    while ((count = apk.Read(left)) != 0)
+                    {
+                        copy.ReadExactly(right, 0, count);
+                        if (!left.AsSpan(0, count).SequenceEqual(right.AsSpan(0, count))) break;
+                    }
+                    if (count != 0 || apk.Position != installed.Length || copy.ReadByte() != -1) continue;
+                }
+                if (Linked(new DirectoryInfo(downloads)) || !Unchanged()) return false;
+                candidate.Delete();
+                return true;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+            or NotSupportedException or System.Security.SecurityException) { return false; }
+        return false;
+    }
 
     public static string PrepareBase(string userRoot, string digest, Action<Stream> copyPackage)
     {

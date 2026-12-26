@@ -1,6 +1,6 @@
 # 《零点续币》总体架构
 
-**v2026.12.1 · Windows x64 与 Android ARM64**　[构件设计](components.md) · [卡带接口](arcade.md) · [构建与协作](github.md) · [返回首页](../README.md)
+**v2026.12.2 · Windows x64 与 Android ARM64**　[构件设计](components.md) · [卡带接口](arcade.md) · [构建与协作](github.md) · [返回首页](../README.md)
 
 游戏在一个 Godot 4.8 .NET 进程内运行。C# 宿主负责界面、剧情、内置玩法和存档。剧情和素材随游戏安装在本地，进度写入各平台的用户数据目录。正常游玩无需连接 GitHub、登录账号或启动数据库。
 
@@ -19,7 +19,7 @@ flowchart TD
     Screen -->|手动检查更新| Manifest["GitHub Pages · version.json"]
     Screen -->|玩家确认下载| Browser["浏览器打开 GitHub 发布页"]
     Screen -->|选择卡带| Games["游戏机 · 扫描与启动"]
-    Games -->|关卡数据| Builtin["A · 接线和飞行"]
+    Games -->|关卡数据| Builtin["A · 接线、飞行和信标联动"]
     Games -->|确认信任后| Plugin["B · GDScript 插件"]
     Save -->|读写| Disk["当前用户的 JSON 文件"]
     Builtin -.-> Result["本局得分"]
@@ -105,7 +105,9 @@ flowchart TD
 3. `Session` 保存当前节点、行号、回退历史和姓名。`Main` 按当前节点显示场景。剧情倍速只影响文字显示与自动推进的计时，不改变配乐、CG 演出和小游戏的速度。确认跳过本节时，仍须由玩家签名、选择分支或处理挑战。结局节点停在最后一句。进入新节点、挑战前、结算后及正常退出等时机会更新自动档。
 4. 结局、已播放视频、卡带最高分和偏好设置由 `Profile` 跨周目保留。例如 [meet](../content/story/00_opening/13_meet.json) 的隐藏选项检查五个个人结局 ID。完成五条线后，重读分线前的存档也可使用该选项。
 
-标题页的「游戏机」允许独立游玩，成绩只参与最高分更新。「回忆相册」可回看已解锁的插画、视频，也可进入点唱机。这些操作无需创建新周目。
+标题页的「游戏机」按卡带的 `freePlay` 进入自由闯关。三张随包卡带各有 6 关，按关号和本局种子生成布局。重试沿用原局，换一局重新取种子。各关最高分和解锁进度写入 `Profile`，不推进 `Session`。剧情挑战继续读取清单里的固定关卡，只按结算结果推进剧情。脚本卡带通过 [`info.free_seed`](arcade.md#接口约定) 区分两种入口。
+
+「回忆相册」可回看已解锁的插画、视频，也可进入点唱机。这些操作无需创建新周目。
 
 ## 改动会影响哪里
 
@@ -115,10 +117,10 @@ flowchart TD
 | 改姓名、存档字段或结局门槛 | [Session 与 Saves](../src/Core/Session.cs)、[读档界面](../src/Menus.cs) | 用无姓名旧档、已签名档和已解锁档各走一遍。确保回退不会清掉全局进度 |
 | 改对白立绘 | [动作表](characters.md#对话立绘)、[StageAt](../src/Core/Book.cs)、[DrawScene](../src/Dialogue.cs) | 普通对话、隐藏界面与存档预览共用演出状态。检查定格切换、读档回退和透明通道 |
 | 新增胜负演出或替换音乐 | [结算](../src/Dialogue.cs)、[视频](../src/Movies.cs)、[配乐](../src/Music.cs) | 同一视频的曲目一致，跳过挑战与中断视频分别验证。按[角色设定](characters.md)检查镜头 |
-| 复用已有规则制作新关卡 | [relay 数据卡带](../expansions/relay/manifest.json) | 清单只含数据，通过现有规则验证 |
+| 复用已有规则制作新关卡 | [relay 数据卡带](../expansions/relay/manifest.json) | 核对剧情固定布局和可选的 `freePlay` 规则。省略该字段时两种入口都沿用固定布局 |
 | 增加独立玩法 | [orbit 脚本卡带](../expansions/orbit)、[接口约定](arcade.md) | 用「＋」导入单卡 ZIP，或在 Windows 直接部署目录。剧情只依赖结算结果 |
 | 修改导入和扫描 | [导入器](../src/Core/MobileFiles.cs)、[Catalog](../src/Arcade/Catalog.cs)、[游戏机](../src/Menus.cs) | 测试选择器取消、有效与损坏 ZIP 混放、重复 ID、移除后重扫、重新导入及手动目录保留 |
-| 修改内置玩法或脚本接口 | [Arcade](../src/Arcade)、[PluginHost](../src/PluginHost.cs) | 同时验证内置、数据关卡、独立插件和未安装插件的情形 |
+| 修改内置玩法或脚本接口 | [Arcade](../src/Arcade)、[PluginHost](../src/PluginHost.cs) | 验证随机局可解、原局重试、换局、逐关解锁和存档恢复。另测固定数据关、独立插件及未安装插件的情形 |
 
 ## 交付前如何验证
 

@@ -13,6 +13,8 @@
   ],
   "strings": {
     "heading": "棱镜星海",
+    "free_heading": "流转星海",
+    "free_tip": "同色星晶可以一发全部击碎。",
     "hits": "已击碎",
     "fraction": "%d / %d",
     "ammo": "剩余光球",

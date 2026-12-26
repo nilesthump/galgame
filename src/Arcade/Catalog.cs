@@ -16,6 +16,7 @@ public sealed class Cartridge
     public int Format { get; init; }
     public string Id { get; init; } = "";
     public string Kind { get; init; } = "";
+    public string FreePlay { get; init; } = "";
     public string Title { get; init; } = "";
     public string Description { get; init; } = "";
     public string[] Instructions { get; init; } = [];
@@ -56,9 +57,9 @@ public sealed class Cartridge
         return reader.ReadToEnd();
     }
 
-    public string PluginInfoJson() => JsonSerializer.Serialize(new
+    public string PluginInfoJson(int freeSeed = 0) => JsonSerializer.Serialize(new
     {
-        format = Format, id = Id, kind = Kind, title = Title, description = Description,
+        format = Format, id = Id, kind = Kind, free_seed = freeSeed, title = Title, description = Description,
         instructions = Instructions, entry = Entry, strings = Strings,
         folder = Folder.Replace(Path.DirectorySeparatorChar, '/')
     });
@@ -95,6 +96,7 @@ public static class Catalog
         c.Folder = Path.GetFullPath(folder);
         if (c.Format != 1 || string.IsNullOrEmpty(c.Id) ||
             !Regex.IsMatch(c.Id, @"\A[a-z][a-z0-9_-]{0,31}\z") ||
+            !((c.FreePlay, c.Kind) is ("", _) or ("tide" or "cable", "cable") or ("dash", "dash")) ||
             string.IsNullOrWhiteSpace(c.Title) || c.Title.Length > 12 ||
             string.IsNullOrWhiteSpace(c.Description) || c.Description.Length > 32 ||
             c.Instructions == null || c.Instructions.Length is < 1 or > 5 ||
@@ -126,7 +128,9 @@ public static class Catalog
             labels = Read<Dictionary<string,string>>(uiPath);
             foreach (var k in new[] { "name", "exit", "pause", "resume", "retry", "start", "continue",
                 "won", "lost", "paused", "ready", "help", "moves", "signal", "lives", "caught", "score",
-                "enterHint", "keys", "external", "builtin", "in", "out" })
+                "enterHint", "keys", "external", "builtin", "in", "out", "newBoard", "sameBoard",
+                "toStages", "againFresh", "nextStage", "stageKeys", "lit", "par", "allCleared", "freeStage",
+                "tide1", "tide2", "tide3", "tide4", "tide5", "cableRule", "flightRule", "tideRule" })
                 if (!labels.TryGetValue(k, out var v) || string.IsNullOrWhiteSpace(v))
                     throw new InvalidDataException(k);
         }
