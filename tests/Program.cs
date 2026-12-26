@@ -11,6 +11,7 @@ try
 {
     var ui = Book.Read<Dictionary<string,string>>(Path.Combine(root,"content","ui.json"));
     CheckText(ui);
+    CheckUpdates();
     CheckSessions();
     var carts = Catalog.Scan(root, error => throw new InvalidDataException(error));
     CheckArcade(carts);
@@ -40,6 +41,58 @@ finally { Directory.Delete(temp, true); }
 static void Require(bool ok, string message)
 {
     if (!ok) throw new Exception(message);
+}
+
+static void CheckUpdates()
+{
+    const string local = "v2026.12.9", next = "v2026.12.10";
+    static string Setup(string tag) => $"AfterHours-{tag}-Setup-x64.exe";
+    static object Asset(string name, string label = null, string state = "uploaded", int size = 123) =>
+        new { name, label, state, size };
+    static byte[] Release(string tag, params object[] assets) =>
+        JsonSerializer.SerializeToUtf8Bytes(new { tag_name = tag, draft = false, prerelease = false, assets });
+    static void Expect(byte[] json, UpdateStatus expected, string reason, bool android = false,
+                       string expectedTag = null, int? expectedBuild = null)
+    {
+        var status = ReleaseCheck.Evaluate(json, local, 9, android, out var tag, out var build);
+        Require(status == expected && (expectedTag == null || tag == expectedTag) &&
+            (expectedBuild == null || build == expectedBuild), $"Update {reason}: {status} {tag} #{build}");
+    }
+
+    foreach (string tag in new[] { next, "v2027.01.0", "v2026.12.65535" })
+        Expect(Release(tag, Asset(Setup(tag))), UpdateStatus.NewVersion, tag, expectedTag:tag);
+    string older = "v2026.11.99";
+    Expect(Release(older, Asset(Setup(older), Setup(older) + " · build 90")), UpdateStatus.Current, "older month");
+
+    string exe = Setup(local), apk = $"AfterHours-{local}-android-arm64.apk";
+    var builds = Release(local, Asset(apk, apk + " · build 10"), Asset(exe, exe + " · build 9"));
+    Expect(builds, UpdateStatus.Current, "same Windows build");
+    Expect(builds, UpdateStatus.NewBuild, "Android rebuild", true, local, 10);
+    Expect(Release(local, Asset(exe, exe + " · build 11")), UpdateStatus.NewBuild, "Windows rebuild",
+        expectedTag:local, expectedBuild:11);
+    foreach (string label in new[] { null, "", exe + " · build 8" })
+        Expect(Release(local, Asset(exe, label)), UpdateStatus.Current, "older or unlabelled build");
+    foreach (string label in new[] { apk + " · build 11", exe + " · build 0", exe + " · build 10x" })
+        Expect(Release(local, Asset(exe, label)), UpdateStatus.Invalid, label);
+
+    var win = Asset(Setup(next));
+    Expect(Release(next, win), UpdateStatus.Unavailable, "no Android package", android:true);
+    foreach (var asset in new[] { Asset(Setup(next) + ".bak"), Asset(exe), Asset(Setup(next), size:0),
+                                  Asset(Setup(next), state:"starter") })
+        Expect(Release(next, asset), UpdateStatus.Unavailable, JsonSerializer.Serialize(asset));
+    foreach (string tag in new[] { "v2026.13.0", "v2027.00.0", "v2027.01.01", "v2027.01.65536",
+                                  "v2027.01.0-beta", "v2027.01.0/../../other", "v2027.01.0\n" })
+        Expect(Release(tag, Asset(Setup(tag))), UpdateStatus.Invalid, tag);
+    foreach (object flags in new object[] {
+        new { tag_name = next, assets = new[] { win }, draft = true, prerelease = false },
+        new { tag_name = next, assets = new[] { win }, draft = false, prerelease = true },
+        new { tag_name = next, assets = new[] { win } },
+        new { tag_name = next, assets = new[] { win }, draft = "false", prerelease = false }
+    }) Expect(JsonSerializer.SerializeToUtf8Bytes(flags), UpdateStatus.Invalid, "release flags");
+    Expect("{"u8.ToArray(), UpdateStatus.Invalid, "truncated JSON");
+    Expect("""{"draft":false,"prerelease":false,"tag_name":"\uD800","assets":[]}"""u8.ToArray(),
+        UpdateStatus.Invalid, "malformed Unicode tag");
+    Console.WriteLine("Updates: stable versions, platform builds, missing files and invalid responses");
 }
 
 void CheckText(Dictionary<string,string> ui)

@@ -23,15 +23,15 @@ public partial class Main
         Box(89,150,1422,1,Edge);
     }
 
-    private void Confirm(string message,Action accept,Action cancel)
+    private void Confirm(string message,Action accept,Action cancel,string yes=null,string no=null)
     {
         Screen(Page.Confirm,cancel);
         Picture("art/hall");
         Box(0,0,Width,Height,new("091828ce"));
         Box(300,273,1000,354,Glass,Edge,20);
         Text(message,335,317,930,107,28,Ivory,true,true);
-        Btn(T("confirm"),490,482,289,70,accept,true);
-        Btn(T("cancel"),821,482,289,70,cancel);
+        Btn(yes ?? T("confirm"),490,482,289,70,accept,true);
+        Btn(no ?? T("cancel"),821,482,289,70,cancel);
     }
 
     private void Pager(int page,int count,Action<int> change)
@@ -236,7 +236,7 @@ public partial class Main
     private void Settings()
     {
         Menu(Page.Settings,T("options"),Return);
-        Box(175,210,1250,410,Glass,Edge,20);
+        Box(175,178,1250,471,Glass,Edge,20);
         void Row(string key,int y,string val,Action<int> set)
         {
             Text(T(key),240,y,378,62,27,Ivory);
@@ -244,15 +244,13 @@ public partial class Main
             Text(val,942,y,307,62,26,Mint,true);
             Btn("+",1255,y,84,62,()=>{set(1);Persist();Settings();});
         }
-        Row("volume",264,(_profile.Music*10)+"%",d=>{_profile.Music=Math.Clamp(_profile.Music+d,0,10);ChangeVolume();});
-        Row("speed",382,T("speeds").Split('|')[_profile.Speed],d=>_profile.Speed=(_profile.Speed+d+4)%4);
-        if (IsMobileLayout)
-            Text(T("mobileKeys"),205,495,1190,92,26,Dim,true,true);
-        else
-        {
-            Row("screen",500,T(_profile.Fullscreen?"on":"off"),d=>{_profile.Fullscreen=!_profile.Fullscreen;SetScreen();});
-            Text(T("keys"),109,650,1382,48,20,Dim,true);
-        }
+        Row("volume",IsMobileLayout?231:207,(_profile.Music*10)+"%",d=>{_profile.Music=Math.Clamp(_profile.Music+d,0,10);ChangeVolume();});
+        Row("speed",IsMobileLayout?377:310,T("speeds").Split('|')[_profile.Speed],d=>_profile.Speed=(_profile.Speed+d+4)%4);
+        if (!IsMobileLayout)
+            Row("screen",413,T(_profile.Fullscreen?"on":"off"),d=>{_profile.Fullscreen=!_profile.Fullscreen;SetScreen();});
+        Box(240,506,1099,1,Edge);
+        UpdateRow();
+        Text(T(IsMobileLayout?"mobileKeys":"keys"),109,663,1382,55,IsMobileLayout?26:20,Dim,true);
         if(_run!=null)
         {
             Btn(T("resume"),299,750,310,72,Return,true);

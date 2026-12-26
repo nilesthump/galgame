@@ -65,6 +65,11 @@ try {
                         'Main.tscn', 'icon.png', 'icon.png.import', 'icon.ico', 'src', 'content', 'assets', 'credits')) {
         Copy-Item -LiteralPath (Join-Path $root $item) -Destination $project -Recurse -Force
     }
+    # Both Windows packages share the workflow run number. Local exports use 0.
+    $build = [int]$env:GITHUB_RUN_NUMBER
+    $settings = Join-Path $project 'project.godot'
+    $config = (Get-Content -LiteralPath $settings -Raw -Encoding utf8).Replace('[application]', "[application]`nconfig/build_number=$build")
+    Set-Content -LiteralPath $settings -Value $config -Encoding utf8NoBOM -NoNewline
     # The Android preset starts adb with the staging folder as its working
     # directory. Never start or shut down a developer's adb for Windows builds.
     $presets = Join-Path $project 'export_presets.cfg'

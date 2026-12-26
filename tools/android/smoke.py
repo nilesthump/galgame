@@ -65,6 +65,14 @@ def game(x, y):
     tap(w / 2 + (x - 800) * scale, h / 2 + (y - 450) * scale)
 
 
+# Exercise the explicit network check. A rate limit or offline runner must
+# still let the player leave settings and play the arcade.
+game(161, 645)
+capture("settings")
+game(1194, 578)
+time.sleep(10)
+capture("updates")
+game(1411, 85)
 game(161, 571)
 capture("arcade")
 game(318, 587)

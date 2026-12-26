@@ -64,6 +64,13 @@ Android 发行包使用[正式签名步骤](next-mobile.md#正式签名与同版
 
 向现有 Release 添加 `AfterHours-<版本>-android-arm64.apk` 时，先核对包名、版本、签名和 SHA-256，再把 APK 的校验值补入原有 `SHA256SUMS.txt`，保留其余文件的记录。同步更新发行说明、README 与网页。若展示页包含 APK 链接，部署前会下载并校验 APK。之后同版本重建 Windows 时会保留该 APK 和校验值。
 
+### 检查更新
+
+游戏仅在玩家点击后请求 [GitHub 最新正式版](https://api.github.com/repos/nilesthump/galgame/releases/latest)。项目采用 `vYYYY.MM.PATCH`，按数字比较。只有对应的 Setup 或 APK 已上传并且非空时才提示更新。相同版本下，按平台独立比较附件标签 `<完整文件名> · build <正整数>`，不依据发布时间。未标注的旧包按构建 0 兼容。
+
+- Windows 发布工作流自动把本次运行编号写入临时工程的 `application/config/build_number` 及安装包、免安装 ZIP 的标签。同版本再发布请发起新的构建。
+- Android 构建脚本在临时工程写入 `--code`。上传时以实际签名 APK 的 `versionCode` 标注附件，例如设好 `version`、`apk`（文件名）和 `code` 后，在发行目录运行 `gh release upload "$version" "$apk#$apk · build $code" SHA256SUMS.txt --clobber`。先更新并核对校验清单，发布后检查 APK 标签与应用内显示一致。
+
 ### 明确要求保留版本号时
 
 先确认原版已发布、标签是可快进的轻量标签且版本允许修改。将发布提交信息改为 `Rebuild v2026.12.0 at <当前标签的完整提交 SHA>`，并在发行说明注明替换内容。工作流检查版本、原标签和提交关系，重新验证本体及录像，替换同名附件和校验值，将标签快进到重建提交并更新网页。已下载的旧安装包不会自动改变。只有在确实需要替换线上文件时才使用这条命令。

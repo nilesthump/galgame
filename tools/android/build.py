@@ -54,9 +54,13 @@ def build(args):
         project = work / "game"
         project.mkdir()
         shutil.copytree(root / "src", project / "src")
-        for f in ["AfterHours.csproj", "AfterHours.sln", "project.godot", "Main.tscn",
+        for f in ["AfterHours.csproj", "AfterHours.sln", "Main.tscn",
                   "icon.png", "icon.png.import", "icon-android.png", "icon-android.png.import"]:
             shutil.copyfile(root / f, project / f)
+        # The in-game same-version update check uses the APK's versionCode.
+        settings = (root / "project.godot").read_text(encoding="utf-8")
+        settings = settings.replace("[application]", f"[application]\nconfig/build_number={args.code}", 1)
+        (project / "project.godot").write_text(settings, encoding="utf-8")
         preset = (root / "export_presets.cfg").read_text(encoding="utf-8")
         preset = re.sub(r"(?m)^version/code=.*$", f"version/code={args.code}", preset)
         preset = re.sub(r'(?m)^version/name=.*$', f'version/name="{version}"', preset)

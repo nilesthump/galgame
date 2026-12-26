@@ -8,7 +8,7 @@ Windows 与 Android 共用 Godot 4.8 .NET 工程、.NET 10、分章 JSON、存�
 
 1. 打开「游戏机」，点和游戏卡片等大的「＋ 导入卡带」。每页最多五款游戏，始终留一个导入位。
 2. 在 Android 系统文件选择器中选中卡带 ZIP，无需解压。导入后自动跳到新卡所在页。取消选择不改动已有卡带。
-3. 点卡片启动。脚本卡带要先确认来源。**脚本与宿主共享进程权限，只运行可信插件。**
+3. 点卡片启动。脚本卡带要先确认来源。**脚本与宿主共享进程权限，只运行可信插件。** APK 已声明 `INTERNET` 权限，外部脚本也能联网。游戏本体仅在玩家点「设置」里的「检查更新」时请求 GitHub，离线游玩不受影响。
 4. 已导入的卡带有「移除」按钮，确认后保留最高分和剧情进度。更新同一 ID 时先移除旧卡，再导入新版。随包卡带不能移除。
 
 一个 ZIP 只装一款游戏。清单可位于根目录、`<文件夹>/manifest.json` 或 `expansions/<文件夹>/manifest.json`，入口及配套文件放在清单所在目录下。ZIP 最大 16 MiB，展开总量最多 32 MiB，最多 512 项。含越界路径、链接、重复文件或重复卡带 ID 的包不会覆盖已安装内容。导入校验清单和入口文件，脚本语法在确认启动后检查。
@@ -59,7 +59,7 @@ adb push out/orbit.zip /sdcard/Download/orbit.zip
 python3 tools/android/smoke.py
 ```
 
-[smoke.py](../tools/android/smoke.py) 从标题进入游戏机，通过系统选择器导入 ZIP，确认启动插件，再切后台并返回。检查 `AFTERHOURS_PLUGIN_STARTED orbit` 和 `ANDROID_ARCADE_OK`，对照 `out/android/` 中的截图。CI 将测试记录上传为 `android-checks`。可在 Android Studio 的 Logcat 按测试包名过滤日志。
+[smoke.py](../tools/android/smoke.py) 从标题进入设置，手动检查更新并截图，然后进入游戏机，通过系统选择器导入 ZIP，确认启动插件，再切后台并返回。检查 `AFTERHOURS_PLUGIN_STARTED orbit` 和 `ANDROID_ARCADE_OK`，对照 `out/android/` 中的截图。CI 将测试记录上传为 `android-checks`。可在 Android Studio 的 Logcat 按测试包名过滤日志。
 
 ### 正式签名与同版本重打包
 
@@ -68,11 +68,11 @@ python3 tools/android/smoke.py
 ```bash
 read -rsp 'Keystore password: ' AFTERHOURS_STORE_PASS
 export AFTERHOURS_STORE_PASS
-python3 tools/android/build.py --key "$HOME/keys/afterhours.p12" --alias afterhours --code 2
+python3 tools/android/build.py --key "$HOME/keys/afterhours.p12" --alias afterhours --code 3
 unset AFTERHOURS_STORE_PASS
 ```
 
-`--code 2` 仅为示例。每次分发时使用高于上一包的 `versionCode`，展示版本 `versionName` 取自 [VERSION](../VERSION)，同版本重构保持该文件不变。脚本检查 APK 内的 Godot、Mono、主程序集和资源摘要，执行 16 KiB 对齐、签名与复验，输出 `dist/AfterHours-<版本>-android-arm64.apk` 和 SHA-256。用相同签名的前一包建立存档并安装卡带，再执行以下命令验证覆盖更新。
+`--code 3` 仅为示例。每次分发时使用高于上一包的 `versionCode`，展示版本 `versionName` 取自 [VERSION](../VERSION)，同版本重构保持该文件不变。脚本检查 APK 内的 Godot、Mono、主程序集和资源摘要，执行 16 KiB 对齐、签名与复验，输出 `dist/AfterHours-<版本>-android-arm64.apk` 和 SHA-256。发布时按[构建标签约定](github.md#检查更新)标注与 `--code` 相同的构建号。用相同签名的前一包建立存档并安装卡带，再执行以下命令验证覆盖更新。
 
 ```bash
 adb install -r "dist/AfterHours-$(cat VERSION)-android-arm64.apk"
