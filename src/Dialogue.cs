@@ -22,6 +22,18 @@ public partial class Main
 
     private string Speaker(string key) => key=="hero" && _run.Hero!=null ? _run.Hero : T("who."+key);
 
+    private void DrawScene()
+    {
+        var ep=_run.Current;
+        Picture("art/"+(ep.Still ?? ep.Bg));
+        if (ep.StandingAt(_run.At.Line) is string actor)
+        {
+            // Keep the complete silhouette inside the viewport, including ears and horns.
+            var figure=Picture("standing/"+actor,0,8,Width,Height-8);
+            figure.StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered;
+        }
+    }
+
     private void ShowLine(bool instant=false)
     {
         Screen(Page.Game);
@@ -29,32 +41,24 @@ public partial class Main
         Episode ep = _run.Current;
         Cue(ep.Bgm);
         string speaker=_run.Line[0];
-        bool portrait = speaker is not ("" or "hero") && ep.Still == null && !ep.Bg.StartsWith("cg_");
         Color color=Accent(speaker);
-        Picture("art/"+(ep.Still ?? ep.Bg));
+        DrawScene();
         Box(48,34,472,61,Glass,Edge,9);
         Box(48,48,5,33,Mint);
         Text(_run.Render(ep.Chapter),74,36,425,58,22,Ivory);
         Btn(T("options"),1424,34,128,58,Settings);
         Box(48,599,1504,259,new("071425f4"),Edge,17);
-        int x=portrait ? 344 : 100;
-        if(portrait)
-        {
-            Box(87,516,229,307,Glass,color,8);
-            Picture("faces/"+speaker,91,520,221,299);
-        }
-        Text(Speaker(speaker),x,616,560,52,29,color,bold:true);
+        Text(Speaker(speaker),100,616,560,52,29,color,bold:true);
         Text(F("page",_run.At.Line+1,ep.Lines.Length),1348,619,188,42,18,Dim,true);
-        _speech=Text(_run.Render(_run.Line[1]),x,668,1498-x,96,29,Ivory,wrap:true);
+        _speech=Text(_run.Render(_run.Line[1]),100,668,1400,96,29,Ivory,wrap:true);
         if(!instant && Rates[_profile.Speed]!=0) _speech.VisibleCharacters=0;
-        int left=342;
-        Btn(T("prev"),left,782,138,53,_run.Past.Count>0 ? Undo : null,size:19);
-        Btn(T("manual"),left+150,782,134,53,_run.Hero==null ? null : ()=>Slots(true),size:19);
-        Btn(T("quickload"),left+296,782,134,53,()=>Slots(false),size:19);
-        Btn(T("history"),left+442,782,134,53,()=>History(),size:19);
-        Btn(T("hide"),left+588,782,130,53,HideHud,size:19);
-        Btn(T(_auto?"stop":"auto"),left+730,782,160,53,ToggleAuto,size:19);
-        Btn(T("next"),1282,782,229,53,Advance,true,22);
+        Btn(T("prev"),100,782,170,53,_run.Past.Count>0 ? Undo : null,size:19);
+        Btn(T("manual"),288,782,170,53,_run.Hero==null ? null : ()=>Slots(true),size:19);
+        Btn(T("quickload"),476,782,170,53,()=>Slots(false),size:19);
+        Btn(T("history"),664,782,170,53,()=>History(),size:19);
+        Btn(T("hide"),852,782,170,53,HideHud,size:19);
+        Btn(T(_auto?"stop":"auto"),1040,782,170,53,ToggleAuto,size:19);
+        Btn(T("next"),1270,782,230,53,Advance,true,22);
     }
 
     private void ToggleAuto()
@@ -66,7 +70,7 @@ public partial class Main
     private void HideHud()
     {
         Screen(Page.Screenshot,Return);
-        Picture("art/"+(_run.Current.Still ?? _run.Current.Bg));
+        DrawScene();
     }
 
     private void Undo()

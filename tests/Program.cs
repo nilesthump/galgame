@@ -19,6 +19,7 @@ try
     try { Book.Open(root,ui,Array.Empty<string>()); } catch (InvalidDataException) { rejected = true; }
     Require(rejected, "build must reject missing story cartridges");
     CheckMusic(book,ui);
+    CheckStanding(book);
     CheckName(book);
     CheckStory(book);
     CheckResults(book,ui);
@@ -80,6 +81,25 @@ void CheckMusic(Book book, Dictionary<string,string> ui)
         .Select(n=>n.Bgm).Distinct().ToArray();
     Require(themes.Length==5,"distinct lead themes");
     Console.WriteLine($"Music: {ids.Count} cues, {themes.Length} character themes");
+}
+
+static void CheckStanding(Book book)
+{
+    // A line viewed in isolation (e.g. after loading a save) must match forward playback.
+    var seen = new HashSet<string>();
+    foreach (var ep in book.Nodes.Values)
+    {
+        string actor = null;
+        for (int i = 0; i < ep.Lines.Length; i++)
+        {
+            string speaker = ep.Lines[i][0];
+            if (ep.Still == null && !ep.Bg.StartsWith("cg_") && speaker is not ("" or "hero"))
+                actor = speaker;
+            Require(ep.StandingAt(i) == actor, $"standing character at {ep.Id}:{i}");
+            if (actor != null) seen.Add(actor);
+        }
+    }
+    Require(seen.IsSupersetOf(["gpt","claude","gemini","deepseek","grok"]), "missing stage appearance");
 }
 
 void CheckSessions()

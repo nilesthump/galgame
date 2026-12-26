@@ -28,6 +28,19 @@ public record Episode(string Id, string Chapter, string Bg, string[][] Lines, st
     public IEnumerable<Option> Paths() => Choices ??
         (Next != null ? [new("", Next)] :
         Arcade != null ? [new("", Arcade.Excellent), new("", Arcade.Win), new("", Arcade.Lose), new("", Arcade.Skip)] : Array.Empty<Option>());
+
+    // Derive this from the current scene only. A restored line, rollback and
+    // ordinary playback must all put the same character on stage.
+    public string StandingAt(int line)
+    {
+        if (Still != null || Bg.StartsWith("cg_", StringComparison.Ordinal)) return null;
+        for (int i = line; i >= 0; i--)
+        {
+            string actor = Lines[i][0];
+            if (actor is not ("" or "hero")) return actor;
+        }
+        return null;
+    }
 }
 
 public record Book(string Start, Dictionary<string, Episode> Nodes)
@@ -149,6 +162,10 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
         foreach (var group in book.Nodes.Values.Where(n => n.Movie != null).GroupBy(n => n.Movie))
             if (group.Select(n => n.Bgm).Distinct().Count() != 1)
                 throw new InvalidDataException(group.Key + ".bgm");
+        foreach (string actor in book.Nodes.Values.SelectMany(n => n.Lines).Select(l => l[0]).Distinct())
+            if (actor is not ("" or "hero") &&
+                (!Key(actor) || !File.Exists(Path.Combine(root,"assets","standing",actor+".webp"))))
+                throw new InvalidDataException("standing/" + actor);
         foreach (var p in book.Nodes.Values.SelectMany(n => n.Paths()))
             if (p.Requires != null && !p.Requires.All(ends.Contains)) throw new InvalidDataException(p.To);
         return book;

@@ -80,8 +80,15 @@ public partial class Main : Control
     {
         foreach (var n in _book.Nodes.Values) Texture("art/" + (n.Still ?? n.Bg));
         foreach (string k in _words.Keys.Where(k => k.StartsWith("who.") && k != "who." && k != "who.hero"))
-            Texture("faces/" + k[4..]);
+            Texture("standing/" + k[4..]);
         SmokeSignature();
+        // Signing the badge leads to the first greeting. H must hide only the HUD.
+        var greeting=Texture("standing/"+_run.Line[0]);
+        bool OnStage() => _surface.GetChildren().OfType<TextureRect>().Any(r=>r.Texture==greeting);
+        if (!OnStage()) throw new InvalidDataException(nameof(ShowLine));
+        HideHud();
+        if (!OnStage()) throw new InvalidDataException(nameof(HideHud));
+        _escape();
         SmokeMusic();
         Slots(true);
         Settings();
@@ -110,6 +117,9 @@ public partial class Main : Control
         var path = Path.Combine(_root,"assets", key + ".webp");
         using var image = new Image();
         if (image.LoadWebpFromBuffer(File.ReadAllBytes(path)) != Error.Ok) throw new InvalidDataException(path);
+        if (_smoke && key.StartsWith("standing/", StringComparison.Ordinal) &&
+            (image.DetectAlpha()==Image.AlphaMode.None || image.IsInvisible()))
+            throw new InvalidDataException("Expected a transparent character cutout: " + path);
         return _textures[key] = ImageTexture.CreateFromImage(image);
     }
 
