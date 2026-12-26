@@ -1,0 +1,41 @@
+name: Game footage
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/promo/**'
+      - '.github/workflows/footage.yml'
+  workflow_call:
+
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - name: Prepare recording tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri fonts-noto-cjk ffmpeg
+          name=Godot_v4.5.1-stable_mono_linux_x86_64
+          curl --retry 3 -fsSL "https://github.com/godotengine/godot/releases/download/4.5.1-stable/$name.zip" -o "$RUNNER_TEMP/godot.zip"
+          echo "3823b13bba75ab5be49acf995137fff4609baace1ffdfb9ed359e0f75ab6f6be31d587370930e98521d8754ac7b2728c31aae8e972cc6a88752657df72a8fe89  $RUNNER_TEMP/godot.zip" | sha512sum -c -
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          echo "GODOT=$RUNNER_TEMP/$name/Godot_v4.5.1-stable_mono_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Play the game and encode the trailer
+        run: bash tools/promo/record.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: game-footage
+          path: out/media/
+          if-no-files-found: error
+          compression-level: 0
