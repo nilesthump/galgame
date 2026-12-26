@@ -2,6 +2,7 @@
   "id": "deepseek_1",
   "chapter": "这张凭条不能吃",
   "bg": "booth",
+  "bgm": "deepseek",
   "lines": [
     ["hero", "大肥鱼，你该不会真把最后那块蛋糕也分给打印机了吧？"],
     ["deepseek", "我在找一毛钱。"],

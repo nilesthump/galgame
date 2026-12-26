@@ -2,6 +2,7 @@
   "id": "fork",
   "chapter": "序章·第六把叉子",
   "bg": "booth",
+  "bgm": "friends",
   "lines": [
     ["", "咔。咔咔。"],
     ["hero", "现在我们有四根长度不等的牙签。"],

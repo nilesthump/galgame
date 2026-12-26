@@ -2,6 +2,7 @@
   "id": "gpt_after_03",
   "chapter": "播出事故",
   "bg": "hall",
+  "bgm": "memory",
   "lines": [
     ["gpt", "嗯。老叶原本说可以让听众点首歌，或者念个祝福。"],
     ["gpt", "我就说我只需要五秒。"],

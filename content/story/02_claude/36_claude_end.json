@@ -2,6 +2,7 @@
   "id": "claude_end",
   "chapter": "最后一排的恋人",
   "bg": "cg_claude",
+  "bgm": "claude",
   "lines": [
     ["", "玻璃门外的雨丝织成一幅帘子。她在我怀里慢慢转了一圈，裙摆扫过地板上的方格。"],
     ["claude", "一、二……"],

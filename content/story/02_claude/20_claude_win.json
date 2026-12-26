@@ -2,6 +2,7 @@
   "id": "claude_win",
   "chapter": "第一拍",
   "bg": "hall",
+  "bgm": "claude",
   "lines": [
     ["", "成绩刚刚够通过。她把铁盒轻轻合上，指尖在盖子上敲了三下。"],
     ["claude", "第一拍留给你。"],

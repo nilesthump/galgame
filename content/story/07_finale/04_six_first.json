@@ -2,6 +2,7 @@
   "id": "six_first",
   "chapter": "第三张认领单",
   "bg": "hall",
+  "bgm": "memory",
   "lines": [
     ["hero", "还需要再报我的工号吗？"],
     ["claude", "免了。背工号是我最不擅长的一项。可别把这条加回去。"],

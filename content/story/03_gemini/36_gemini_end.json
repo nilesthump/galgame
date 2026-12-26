@@ -2,6 +2,7 @@
   "id": "gemini_end",
   "chapter": "六个小小的天空",
   "bg": "cg_gemini",
+  "bgm": "gemini",
   "lines": [
     ["", "云层终于散开。她拉着我衣袖，仰头看着一线银光，从天边划过屋顶。"],
     ["gemini", "这次你看见了吧？"],

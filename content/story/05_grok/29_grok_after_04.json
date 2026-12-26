@@ -2,6 +2,7 @@
   "id": "grok_after_04",
   "chapter": "刚才那条能撤回吗",
   "bg": "roof",
+  "bgm": "memory",
   "lines": [
     ["hero", "昨天晚上？"],
     ["grok", "昨天中午。签完合同，房东把我一个人留在屋里，下楼找人给我抄电表。"],

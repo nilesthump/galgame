@@ -85,7 +85,7 @@ public partial class Main
             Launch();
             Click("confirm");
             await Wait(3);
-            Check(_plugin != null, "Second launch");
+            Check(_plugin != null && _cue=="arcade", "Second launch with arcade music");
             await Press(Key.Q);
             Check(_page == Page.Arcade && _plugin == null && _profile.Best[cart.Id] == replay.Score,
                 "Quit without overwriting best score");
@@ -104,19 +104,25 @@ public partial class Main
             Check(_page == Page.Confirm && _plugin == null, "Story authorization");
             Click("confirm");
             await Wait(3);
+            Check(_cue=="arcade","Story cartridge music");
             foreach (var step in replay.Steps) await Press(Enum.Parse<Key>(step.Key), step.Frames);
             string result = scene.Arcade.Result(replay.Score);
             string clip = _book.Nodes[result].Movie;
             Check(_plugin == null && _run.At == new Position(result) && _page == Page.Movie &&
-                _profile.Movies.Contains(clip), $"Plugin story score {replay.Score} started {clip}");
+                _profile.Movies.Contains(clip) && _cue==_run.Current.Bgm,
+                $"Plugin story score {replay.Score} started {clip} with {_cue}");
             await Press(Key.Escape);
             Check(_page == Page.Game && _run.At == new Position(result) &&
-                _saves.Read<Slot>(Saves.Key(0)).Current == _run.At, "Movie skip and autosave on reaction");
+                _saves.Read<Slot>(Saves.Key(0)).Current == _run.At && _cue==_run.Current.Bgm,
+                "Movie skip, music and autosave on reaction");
             Undo();
+            Check(_cue==scene.Bgm, "Rollback restores scene music");
             Advance();
             Click("skip");
-            Check(_page == Page.Game && _run.At == new Position(scene.Arcade.Skip),
+            Check(_page == Page.Game && _run.At == new Position(scene.Arcade.Skip) && _cue==_run.Current.Bgm,
                 "Separate skip reaction");
+            Load(0);
+            Check(_cue==_run.Current.Bgm && _run.At==new Position(scene.Arcade.Skip), "Load with music");
             Home();
             ArcadeMenu();
             Directory.Delete(installed, true);

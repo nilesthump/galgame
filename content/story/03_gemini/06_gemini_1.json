@@ -2,6 +2,7 @@
   "id": "gemini_1",
   "chapter": "云层以下",
   "bg": "roof",
+  "bgm": "gemini",
   "lines": [
     ["", "铁门推到一半，顶住了一只小板凳。"],
     ["gemini", "口令！"],

@@ -20,7 +20,6 @@ public partial class Main : Control
     private Profile _profile;
     private Book _book;
     private Session _run;
-    private AudioStreamPlayer _music;
     private Control _surface;
     private Cabinet _cabinet;
     private bool _smoke;
@@ -50,18 +49,12 @@ public partial class Main : Control
         _profile.Music = Math.Clamp(_profile.Music, 0, 10);
         Theme = new Theme {DefaultFont = new SystemFont {
             FontNames = ["Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "SimHei"] }};
-        _music = new AudioStreamPlayer();
-        AddChild(_music);
         try
         {
             _words = Book.Read<Dictionary<string,string>>(Path.Combine(_root,"content","ui.json"));
             GetWindow().Title = T("title");
             _book = Book.Open(_root, _words);
-            var song = AudioStreamOggVorbis.LoadFromFile(Path.Combine(_root,"assets","loop.ogg"));
-            song.Loop = true;
-            _music.Stream = song;
-            ChangeVolume();
-            if (!_smoke) _music.Play();
+            LoadMusic();
             if (_profile.Fullscreen) SetScreen();
             Home();
             if (pluginCheck) CheckPlugin(args[1], args[2]);
@@ -88,6 +81,7 @@ public partial class Main : Control
         foreach (string k in _words.Keys.Where(k => k.StartsWith("who.") && k != "who." && k != "who.hero"))
             Texture("faces/" + k[4..]);
         SmokeSignature();
+        SmokeMusic();
         Slots(true);
         Settings();
         Gallery();
@@ -192,6 +186,7 @@ public partial class Main : Control
     private void Home()
     {
         _run=null;
+        Cue("loop");
         Screen(Page.Home);
         Picture("art/title");
         var ramp = new Gradient { Colors=[new Color("030c1bf9"),new Color("061627ec"),new Color("05122500")],

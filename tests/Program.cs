@@ -18,6 +18,7 @@ try
     bool rejected = false;
     try { Book.Open(root,ui,Array.Empty<string>()); } catch (InvalidDataException) { rejected = true; }
     Require(rejected, "build must reject missing story cartridges");
+    CheckMusic(book,ui);
     CheckName(book);
     CheckStory(book);
     CheckResults(book,ui);
@@ -42,7 +43,7 @@ void CheckText(Dictionary<string,string> ui)
     foreach (var (k, v) in ui)
     {
         Require(!string.IsNullOrWhiteSpace(v), k);
-        _ = string.Format(v, 1, 2);
+        _ = string.Format(v, 1, 2, 3);
     }
     foreach (var k in "new continue load save arcade gallery options quit back reload choice skip run ending speeds who.gpt who.claude who.gemini who.deepseek who.grok who.hero".Split(' '))
         Require(ui.ContainsKey(k), "Missing UI key " + k);
@@ -63,6 +64,24 @@ void CheckText(Dictionary<string,string> ui)
     Require(Book.Read<Dictionary<string,string>>(path)["new"] == "reloaded", "UI reload");
 }
 
+void CheckMusic(Book book, Dictionary<string,string> ui)
+{
+    var ids=ui.Keys.Where(k=>k.StartsWith("track.",StringComparison.Ordinal)).Select(k=>k[6..]).ToHashSet();
+    var used=book.Nodes.Values.Select(n=>n.Bgm).Append("loop").Append("arcade");
+    Require(ids.SetEquals(used), "unlisted or unused music");
+    foreach (var id in ids)
+    {
+        using var file=File.OpenRead(Book.MusicPath(root,id));
+        var header=new byte[4];
+        file.ReadExactly(header);
+        Require(header.AsSpan().SequenceEqual("OggS"u8),id+" audio");
+    }
+    var themes=book.Nodes.Values.Where(n=>n.Movie!=null && n.Movie.EndsWith("_1"))
+        .Select(n=>n.Bgm).Distinct().ToArray();
+    Require(themes.Length==5,"distinct lead themes");
+    Console.WriteLine($"Music: {ids.Count} cues, {themes.Length} character themes");
+}
+
 void CheckSessions()
 {
     var data = Path.Combine(temp, "sessions");
@@ -74,11 +93,11 @@ void CheckSessions()
     File.WriteAllText(Path.Combine(story,"index.json"), """{"start":"begin"}""");
     void Write(string dir, string file, Episode node) => File.WriteAllText(Path.Combine(dir,file+".json"),
         JsonSerializer.Serialize(node,new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
-    var ui = new Dictionary<string,string>();
-    var begin = new Episode("begin","Start","hall",[["","First"]],Next:"end",Memories:["memory_test"]);
+    var ui = new Dictionary<string,string> { ["track.day"]="Day", ["track.night"]="Night" };
+    var begin = new Episode("begin","Start","hall",[["","First"]],Next:"end",Memories:["memory_test"],Bgm:"day");
     Write(routes,"01",begin);
-    Write(routes,"02",new("end","End","hall",[["","Done"]],Ending:new("a","Title")));
-    var part = new Episode("one","Earlier","hall",[["","Original"]]);
+    Write(routes,"02",new("end","End","hall",[["","Done"]],Ending:new("a","Title"),Bgm:"day"));
+    var part = new Episode("one","Earlier","hall",[["","Original"]],Bgm:"night");
     Write(shared,"02_tail",part with {Id="two"});
     Write(shared,"01_first",part);
     var r = new Session(Book.Open(data, ui),new());
@@ -87,14 +106,16 @@ void CheckSessions()
     File.Delete(Path.Combine(shared,"01_first.json"));
     Write(shared,"01_renamed",part with { Lines=[["","Edited"]] });
     r = new Session(Book.Open(data, ui),new());
-    Require(r.Restore(slot) && r.Line[1]=="Edited" && r.Step() && r.Line[1]=="Original" &&
-        r.Step() && r.At.Node=="end", "edit one file, resume inside memory, return");
+    Require(r.Restore(slot) && r.Line[1]=="Edited" && r.Current.Bgm=="night" && r.Step() && r.Line[1]=="Original" &&
+        r.Step() && r.At.Node=="end" && r.Current.Bgm=="day", "edit one file, resume inside memory, return");
     void Reject(string reason)
     {
         try { Book.Open(data, ui); }
         catch (InvalidDataException) { return; }
         throw new Exception(reason);
     }
+    Write(routes,"01",begin with { Bgm="missing" });
+    Reject("unlisted track");
     Write(routes,"01",begin with { Id="two" });
     Reject("duplicate id");
     Write(routes,"01",begin with { Memories=["memory_gone"] });

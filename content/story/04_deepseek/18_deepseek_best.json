@@ -2,6 +2,7 @@
   "id": "deepseek_best",
   "chapter": "特等奖",
   "bg": "booth",
+  "bgm": "deepseek",
   "lines": [
     ["", "她看完成绩，掀起蒸笼盖，郑重地端出一个胖得快把皮撑破的包子。"],
     ["deepseek", "特等奖。恭喜你，拿到了第一锅里最大的一只。"],

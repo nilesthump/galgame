@@ -2,6 +2,7 @@
   "id": "deepseek_iou",
   "chapter": "今后照常营业",
   "bg": "booth",
+  "bgm": "memory",
   "lines": [
     ["", "我从她口袋里借了支笔，在纸上写，「欠大肥鱼早餐一顿，明早在码头归还，绝不赖账」。"],
     ["deepseek", "利息呢？"],

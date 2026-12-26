@@ -2,6 +2,7 @@
   "id": "grok_endcut",
   "chapter": "今晚放映",
   "bg": "roof",
+  "bgm": "grok",
   "lines": [
     ["grok", "我剪了三个结尾。第一版男主失忆了，等女主攒够船钱就能去接他回来。"],
     ["hero", "第二版呢？"],

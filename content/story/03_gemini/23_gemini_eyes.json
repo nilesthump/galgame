@@ -2,6 +2,7 @@
   "id": "gemini_eyes",
   "chapter": "眼睛里的误差",
   "bg": "roof",
+  "bgm": "gemini",
   "lines": [
     ["gemini", "说好不许掏工具箱。"],
     ["hero", "工具箱在楼下。你说。"],

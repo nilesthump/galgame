@@ -27,6 +27,7 @@ public partial class Main
         Screen(Page.Game);
         _clock=0;
         Episode ep = _run.Current;
+        Cue(ep.Bgm);
         string speaker=_run.Line[0];
         bool portrait = speaker is not ("" or "hero") && ep.Still == null && !ep.Bg.StartsWith("cg_");
         Color color=Accent(speaker);
@@ -76,6 +77,7 @@ public partial class Main
 
     public override void _Process(double delta)
     {
+        FadeMusic((float)delta);
         if(_page!=Page.Game || _speech==null) return;
         if(Input.IsKeyPressed(Key.Ctrl))
         {
@@ -171,6 +173,7 @@ public partial class Main
 
     private void ViewArt(Episode ep, Action back)
     {
+        Cue(ep.Bgm);
         Screen(Page.Screenshot,back);
         Picture("art/"+(ep.Still ?? ep.Bg));
     }
@@ -183,6 +186,7 @@ public partial class Main
                 () => BackToChallenge(fromStory));
             return;
         }
+        Cue("arcade");
         _surface.Hide();
         _cabinet=new Cabinet();
         AddChild(_cabinet);

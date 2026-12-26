@@ -2,6 +2,7 @@
   "id": "claude_shelf",
   "chapter": "琴谱的背面",
   "bg": "hall",
+  "bgm": "rain",
   "lines": [
     ["", "Claude站在音箱旁边，朝我摇了摇手里的一叠旧谱子。"],
     ["claude", "先生，能替我找一样东西吗？一页很旧的纸，背面是三个跳错的脚印。"],

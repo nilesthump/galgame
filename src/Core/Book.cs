@@ -22,7 +22,8 @@ public record Challenge(string Id, string Excellent, string Win, string Lose, st
 public record Finale(string Id, string Title);
 public record Episode(string Id, string Chapter, string Bg, string[][] Lines, string Next = null,
     Option[] Choices = null, Challenge Arcade = null, Finale Ending = null,
-    string[] Memories = null, string Movie = null, string Still = null, bool Signature = false)
+    string[] Memories = null, string Movie = null, string Still = null, bool Signature = false,
+    string Bgm = null)
 {
     public IEnumerable<Option> Paths() => Choices ??
         (Next != null ? [new("", Next)] :
@@ -97,6 +98,13 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
     private static bool Key(string id) =>
         !string.IsNullOrEmpty(id) && id.All(x => char.IsAsciiLetterOrDigit(x) || x == '_');
 
+    public static string MusicPath(string root, string id)
+    {
+        if (!Key(id)) throw new InvalidDataException(nameof(id));
+        return id == "loop" ? Path.Combine(root,"assets","loop.ogg") :
+            Path.Combine(root,"assets","music",id+".ogg");
+    }
+
     public static Book Open(string root, IReadOnlyDictionary<string, string> ui, IEnumerable<string> catalog = null)
     {
         Book book = LoadSessions(Path.Combine(root, "content", "story"));
@@ -111,6 +119,7 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
             Check(!string.IsNullOrWhiteSpace(id) && node != null && !string.IsNullOrWhiteSpace(node.Chapter), "chapter");
             Check(!string.IsNullOrWhiteSpace(node.Bg) && node.Bg.All(x => char.IsAsciiLetterOrDigit(x) || x == '_')
                 && File.Exists(Path.Combine(root, "assets", "art", node.Bg + ".webp")), "bg");
+            Check(Key(node.Bgm) && ui.ContainsKey("track."+node.Bgm), "bgm");
             if (node.Signature)
                 Check(id == book.Start && node.Next != null && node.Memories == null &&
                     node.Lines != null && node.Lines.All(l=>l is {Length:2} && l[0]!="hero" &&
@@ -137,6 +146,9 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
                     node.Paths().Select(p => p.To).Distinct().Count() == 4, "arcade");
             foreach (var p in node.Paths()) Check(!string.IsNullOrEmpty(p.To) && book.Nodes.ContainsKey(p.To), "to");
         }
+        foreach (var group in book.Nodes.Values.Where(n => n.Movie != null).GroupBy(n => n.Movie))
+            if (group.Select(n => n.Bgm).Distinct().Count() != 1)
+                throw new InvalidDataException(group.Key + ".bgm");
         foreach (var p in book.Nodes.Values.SelectMany(n => n.Paths()))
             if (p.Requires != null && !p.Requires.All(ends.Contains)) throw new InvalidDataException(p.To);
         return book;

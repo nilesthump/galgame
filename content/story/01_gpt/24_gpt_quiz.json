@@ -2,6 +2,7 @@
   "id": "gpt_quiz",
   "chapter": "漏掉的题",
   "bg": "hall",
+  "bgm": "gpt",
   "lines": [
     ["hero", "第一题。我很洗欢你。限时十秒。"],
     ["gpt", "错了两个字。"],

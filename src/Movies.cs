@@ -12,6 +12,7 @@ public partial class Main
 
     private void Cinema()
     {
+        Cue("loop");
         Menu(Page.Gallery,T("movies"),Gallery);
         int i=0;
         foreach (var clip in Clips)
@@ -39,6 +40,7 @@ public partial class Main
             Message(T("movieMissing"));
             return;
         }
+        Cue(_book.Nodes.Values.First(n => n.Movie == clip).Bgm);
         Screen(Page.Movie);
         Box(0,0,Width,Height,Colors.Black);
         var video=Put(new VideoStreamPlayer {

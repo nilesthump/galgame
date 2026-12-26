@@ -2,6 +2,7 @@
   "id": "six_again",
   "chapter": "请出示工牌",
   "bg": "hall",
+  "bgm": "memory",
   "lines": [
     ["", "我把旧物一件一件放回去，最后一样让她接走了。"],
     ["deepseek", "身份确认。检查费免收。"],

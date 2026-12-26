@@ -2,6 +2,7 @@
   "id": "gemini_date",
   "chapter": "一点点误差",
   "bg": "roof",
+  "bgm": "gemini",
   "lines": [
     ["hero", "周一早上我请假。我在对岸码头等你，一起走去医院。"],
     ["gemini", "九点要到，得坐最早那班船。你真能起来？"],

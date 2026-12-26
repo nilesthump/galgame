@@ -2,6 +2,7 @@
   "id": "bad_end",
   "chapter": "关门以后",
   "bg": "pier",
+  "bgm": "midnight",
   "lines": [
     ["hero", "保重。"],
     ["", "我合上了门。脚步声追了几步，在门后停住。"],

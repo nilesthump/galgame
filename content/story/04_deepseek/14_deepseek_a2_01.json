@@ -2,6 +2,7 @@
   "id": "deepseek_a2_01",
   "chapter": "今年的身价",
   "bg": "hall",
+  "bgm": "deepseek",
   "lines": [
     ["hero", "我想看看你算的那笔账。摊照出，饭照送，你一个人，两头都赶。"],
     ["deepseek", "成。你准备从哪儿开始看？"],

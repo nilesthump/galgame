@@ -2,6 +2,7 @@
   "id": "bad_warn",
   "chapter": "末班·两扇门",
   "bg": "hall",
+  "bgm": "midnight",
   "lines": [
     ["", "我把箱子的轮子抬离地面。铁门擦过地砖，响了细细的一声。"],
     ["gpt", "{hero}？"],

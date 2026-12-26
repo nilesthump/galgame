@@ -2,6 +2,7 @@
   "id": "gemini_b1_01",
   "chapter": "照片补寄",
   "bg": "roof",
+  "bgm": "memory",
   "lines": [
     ["hero", "那张照片还在吗？再给我发一次，好不好？"],
     ["gemini", "今天还没下班吗，{hero}？"],

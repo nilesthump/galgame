@@ -2,6 +2,7 @@
   "id": "door_reply",
   "chapter": "序章·最后一班",
   "bg": "hall",
+  "bgm": "rain",
   "lines": [
     ["deepseek", "……{hero}。"],
     ["", "玻璃上的雾被人从里面擦开一小块。一双蓝眼睛弯了起来。"],

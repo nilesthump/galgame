@@ -2,6 +2,7 @@
   "id": "gemini_dark",
   "chapter": "云层以下",
   "bg": "roof",
+  "bgm": "gemini",
   "lines": [
     ["hero", "我看不到。上次你带我去看日偏食，我也只看见个荷包蛋。"],
     ["gemini", "我就知道。你还说什么金边像蕾丝，听得我都饿了。"],

@@ -2,6 +2,7 @@
   "id": "deepseek_after_05",
   "chapter": "隔着一条过道的海",
   "bg": "hall",
+  "bgm": "deepseek",
   "lines": [
     ["deepseek", "行。我到对岸去。"],
     ["hero", "你到哪儿去？"],

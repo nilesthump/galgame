@@ -2,6 +2,7 @@
   "id": "claude_b2_01",
   "chapter": "介绍这位先生",
   "bg": "hall",
+  "bgm": "memory",
   "lines": [
     ["hero", "Claude小姐，给我也写一句报幕词吧。"],
     ["claude", "现在？没有纸呀。"],

@@ -2,6 +2,7 @@
   "id": "deepseek_game",
   "chapter": "休息时间照常计薪",
   "bg": "booth",
+  "bgm": "deepseek",
   "lines": [
     ["", "她把账本合上，铅笔往蝴蝶结上一别。"],
     ["deepseek", "我来负责加餐。这个给你，想玩什么自己挑。"],

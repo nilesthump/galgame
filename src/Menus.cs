@@ -41,6 +41,7 @@ public partial class Main
 
     private void ArcadeMenu(int bank=0)
     {
+        Cue("arcade");
         Menu(Page.Arcade,T("arcade"),Home);
         int errors=0;
         var games=Scan(e=>{ GD.PushWarning(e); errors++; });
@@ -68,9 +69,11 @@ public partial class Main
 
     private void Gallery()
     {
+        Cue("loop");
         Menu(Page.Gallery,T("gallery"),Home);
+        Btn(T("jukebox"),728,53,261,64,()=>Jukebox(),size:23);
         Btn(T("movies"),1010,53,261,64,Cinema,true);
-        Text(F("progress",_profile.Endings.Count,Endings.Count),452,53,463,67,21,Mint);
+        Text(F("progress",_profile.Endings.Count,Endings.Count),398,53,275,67,21,Mint,true);
         int i=0;
         foreach(var ep in Endings)
         {
@@ -167,9 +170,6 @@ public partial class Main
         }
         Text(T("saveNote"),95,770,1400,58,19,Dim,wrap:true);
     }
-
-    private void ChangeVolume() => _music.VolumeDb = _profile.Music == 0 ? -80 :
-        Mathf.LinearToDb(_profile.Music/16.0f);
 
     private void SetScreen() => GetWindow().Mode = _profile.Fullscreen ?
         Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;

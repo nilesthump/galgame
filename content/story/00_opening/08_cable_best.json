@@ -2,6 +2,7 @@
   "id": "cable_best",
   "chapter": "特聘技术顾问",
   "bg": "booth",
+  "bgm": "rain",
   "lines": [
     ["", "看完成绩，大肥鱼刷地从椅子上弹了起来。"],
     ["deepseek", "我提议恢复{hero}的高级技术顾问待遇。"],

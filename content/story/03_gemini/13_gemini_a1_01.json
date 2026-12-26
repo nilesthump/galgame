@@ -2,6 +2,7 @@
   "id": "gemini_a1_01",
   "chapter": "在哪儿能遇见你",
   "bg": "roof",
+  "bgm": "gemini",
   "lines": [
     ["hero", "你第一次画的时候，想让我站在哪儿？"],
     ["gemini", "这个问题跟问我要草稿有什么区别？"],

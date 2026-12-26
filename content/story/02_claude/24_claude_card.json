@@ -2,6 +2,7 @@
   "id": "claude_card",
   "chapter": "请柬",
   "bg": "hall",
+  "bgm": "claude",
   "lines": [
     ["hero", "防火讲座那一张，可以发给我吗？"],
     ["claude", "你喜欢这个？"],

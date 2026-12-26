@@ -2,6 +2,7 @@
   "id": "grok_kiss",
   "chapter": "导演剪辑版",
   "bg": "roof",
+  "bgm": "rain",
   "lines": [
     ["hero", "有句话憋得太久了。你愿不愿意跟我拍一场吻戏？一镜到底那种。"],
     ["grok", "看看预算。"],

@@ -71,6 +71,7 @@ public partial class Main
         Btn(T("pluginExit"), 1370, 12, 184, 54, _exitPlugin, size:20);
         _pauseMask = Btn(T("pluginPaused"), 0, 78, Width, Height-78, TogglePluginPause, size:36);
         _pauseMask.Hide();
+        Cue("arcade");
         game.Call("start", Json.ParseString(cart.PluginInfoJson()));
     }
 

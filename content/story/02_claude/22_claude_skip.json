@@ -2,6 +2,7 @@
   "id": "claude_skip",
   "chapter": "无伴奏",
   "bg": "hall",
+  "bgm": "claude",
   "lines": [
     ["", "我轻轻合上铁盒，把它从我俩中间挪开。"],
     ["hero", "我想把这几分钟都留给你。能请你跳一支吗？"],

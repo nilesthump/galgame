@@ -2,6 +2,7 @@
   "id": "gemini_frame",
   "chapter": "云层以下",
   "bg": "roof",
+  "bgm": "gemini",
   "lines": [
     ["", "我用手指圈住一小片天空，她从后面凑过来，一点点挪我的手腕。"],
     ["gemini", "往左，往左。停！"],
