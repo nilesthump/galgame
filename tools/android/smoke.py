@@ -40,7 +40,11 @@ def document(name):
             continue
         (out / (name + ".xml")).write_bytes(xml)
         for node in tree.iter("node"):
-            if name in (node.get("text", ""), node.get("content-desc", "")):
+            # In landscape, the file name can be below the visible grid. Its
+            # preview button still identifies the tile, but opens a preview.
+            tile = node.get("resource-id", "").endswith(":id/item_root") and any(
+                n.get("content-desc") == "Preview the file " + name for n in node.iter("node"))
+            if tile or name in (node.get("text", ""), node.get("content-desc", "")):
                 left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
                 tap((left + right) / 2, (top + bottom) / 2)
                 return True
