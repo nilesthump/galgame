@@ -27,7 +27,7 @@ public partial class Main : Control
     private string _root;
     private string T(string key) => _words.GetValueOrDefault(key, key);
     private string F(string key, params object[] args) => string.Format(T(key), args);
-    private enum Page { Home, Game, Prompt, Ending, Log, Arcade, Plugin, Saves, Settings, Gallery, Movie, Screenshot, Confirm, Fatal }
+    private enum Page { Home, Game, Signature, Prompt, Ending, Log, Arcade, Plugin, Saves, Settings, Gallery, Movie, Screenshot, Confirm, Fatal }
     private Page _page;
     private Action _escape;
     private List<Episode> Endings => _book.Nodes.Values.Where(x => x.Ending != null).ToList();
@@ -87,8 +87,7 @@ public partial class Main : Control
         foreach (var n in _book.Nodes.Values) Texture("art/" + (n.Still ?? n.Bg));
         foreach (string k in _words.Keys.Where(k => k.StartsWith("who.") && k != "who." && k != "who.hero"))
             Texture("faces/" + k[4..]);
-        StartGame();
-        Advance();
+        SmokeSignature();
         Slots(true);
         Settings();
         Gallery();
@@ -226,7 +225,6 @@ public partial class Main : Control
     {
         _run = new Session(_book,_profile);
         ShowLine();
-        Save(0);
     }
 
     private void Return()

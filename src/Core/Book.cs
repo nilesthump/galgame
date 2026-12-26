@@ -22,7 +22,7 @@ public record Challenge(string Id, string Excellent, string Win, string Lose, st
 public record Finale(string Id, string Title);
 public record Episode(string Id, string Chapter, string Bg, string[][] Lines, string Next = null,
     Option[] Choices = null, Challenge Arcade = null, Finale Ending = null,
-    string[] Memories = null, string Movie = null, string Still = null)
+    string[] Memories = null, string Movie = null, string Still = null, bool Signature = false)
 {
     public IEnumerable<Option> Paths() => Choices ??
         (Next != null ? [new("", Next)] :
@@ -64,7 +64,7 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
                 catch (JsonException error) { throw new InvalidDataException(file + Environment.NewLine + error.Message,error); }
                 if (!Key(ep.Id) || !ids.Add(ep.Id)) throw new InvalidDataException(file);
                 if (!shared) { nodes.Add(ep.Id, ep); continue; }
-                if (ep.Next != null || ep.Choices != null || ep.Ending != null || ep.Arcade != null || ep.Memories != null)
+                if (ep.Next != null || ep.Choices != null || ep.Ending != null || ep.Arcade != null || ep.Memories != null || ep.Signature)
                     throw new InvalidDataException(file);
                 if (!memories.ContainsKey(chapter)) memories.Add(chapter, new());
                 memories[chapter].Add(ep);
@@ -111,6 +111,10 @@ public record Book(string Start, Dictionary<string, Episode> Nodes)
             Check(!string.IsNullOrWhiteSpace(id) && node != null && !string.IsNullOrWhiteSpace(node.Chapter), "chapter");
             Check(!string.IsNullOrWhiteSpace(node.Bg) && node.Bg.All(x => char.IsAsciiLetterOrDigit(x) || x == '_')
                 && File.Exists(Path.Combine(root, "assets", "art", node.Bg + ".webp")), "bg");
+            if (node.Signature)
+                Check(id == book.Start && node.Next != null && node.Memories == null &&
+                    node.Lines != null && node.Lines.All(l=>l is {Length:2} && l[0]!="hero" &&
+                        l[1]!=null && !l[1].Contains(Session.Token)), "signature");
             if (node.Movie != null)
                 Check(Key(node.Movie) && (catalog == null ||
                     File.Exists(Path.Combine(root, "assets", "video", node.Movie + ".ogv"))), "movie");

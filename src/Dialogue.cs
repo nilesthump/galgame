@@ -20,6 +20,8 @@ public partial class Main
         "deepseek" => new("90ccff"), "grok" => new("ff9eac"), "hero" => Mint, _ => Gold
     };
 
+    private string Speaker(string key) => key=="hero" && _run.Hero!=null ? _run.Hero : T("who."+key);
+
     private void ShowLine(bool instant=false)
     {
         Screen(Page.Game);
@@ -31,7 +33,7 @@ public partial class Main
         Picture("art/"+(ep.Still ?? ep.Bg));
         Box(48,34,472,61,Glass,Edge,9);
         Box(48,48,5,33,Mint);
-        Text(ep.Chapter,74,36,425,58,22,Ivory);
+        Text(_run.Render(ep.Chapter),74,36,425,58,22,Ivory);
         Btn(T("options"),1424,34,128,58,Settings);
         Box(48,599,1504,259,new("071425f4"),Edge,17);
         int x=portrait ? 344 : 100;
@@ -40,13 +42,13 @@ public partial class Main
             Box(87,516,229,307,Glass,color,8);
             Picture("faces/"+speaker,91,520,221,299);
         }
-        Text(T("who."+speaker),x,616,560,52,29,color,bold:true);
+        Text(Speaker(speaker),x,616,560,52,29,color,bold:true);
         Text(F("page",_run.At.Line+1,ep.Lines.Length),1348,619,188,42,18,Dim,true);
-        _speech=Text(_run.Line[1],x,668,1498-x,96,29,Ivory,wrap:true);
+        _speech=Text(_run.Render(_run.Line[1]),x,668,1498-x,96,29,Ivory,wrap:true);
         if(!instant && Rates[_profile.Speed]!=0) _speech.VisibleCharacters=0;
         int left=342;
         Btn(T("prev"),left,782,138,53,_run.Past.Count>0 ? Undo : null,size:19);
-        Btn(T("manual"),left+150,782,134,53,()=>Slots(true),size:19);
+        Btn(T("manual"),left+150,782,134,53,_run.Hero==null ? null : ()=>Slots(true),size:19);
         Btn(T("quickload"),left+296,782,134,53,()=>Slots(false),size:19);
         Btn(T("history"),left+442,782,134,53,()=>History(),size:19);
         Btn(T("hide"),left+588,782,130,53,HideHud,size:19);
@@ -95,6 +97,15 @@ public partial class Main
     {
         if(_page!=Page.Game) return;
         if(_speech.VisibleCharacters>=0) { _speech.VisibleCharacters=-1; return; }
+        if(_run.AwaitingName)
+        {
+            SignBadge(false, name => {
+                if (!_run.Sign(name) || !_run.Step()) throw new InvalidOperationException();
+                ShowLine();
+                Save(0);
+            },Return);
+            return;
+        }
         if(_run.Step())
         {
             ShowLine();
@@ -112,12 +123,12 @@ public partial class Main
         Screen(Page.Prompt,Return);
         Picture("art/"+ep.Bg);
         Box(0,0,Width,Height,new("020b1e9f"));
-        Text(ep.Chapter,100,132,1400,48,25,Mint,true);
+        Text(_run.Render(ep.Chapter),100,132,1400,48,25,Mint,true);
         Text(T("choice"),100,193,1400,78,39,Ivory,true);
         int y=315;
         foreach(var option in _run.Available)
         {
-            Btn(option.Text,214,y,1172,82,()=>{
+            Btn(_run.Render(option.Text),214,y,1172,82,()=>{
                 _run.Choose(option); ShowLine(); Save(0);
             },size:26);
             y+=106;
@@ -130,7 +141,7 @@ public partial class Main
         Screen(Page.Prompt,Return);
         Picture("art/"+ep.Bg);
         Box(0,0,Width,Height,new("020b1ec9"));
-        Text(ep.Chapter,100,132,1400,48,25,Mint,true);
+        Text(_run.Render(ep.Chapter),100,132,1400,48,25,Mint,true);
         int i=carts.FindIndex(c=>c.Id==selected);
         var cart=i<0 ? null : carts[i];
         Text(cart?.Title ?? T("missingGame"),100,216,1400,92,52,Ivory,true);
@@ -153,7 +164,7 @@ public partial class Main
         Picture("art/"+(ep.Still ?? ep.Bg));
         Box(0,576,Width,324,new("041020df"));
         Text(F("ending",Endings.IndexOf(ep)+1),100,584,1400,56,22,Mint,true);
-        Text(ep.Ending.Title,80,643,1440,80,48,Ivory,true,bold:true);
+        Text(_run.Render(ep.Ending.Title),80,643,1440,80,48,Ivory,true,bold:true);
         Btn(T("replay"),474,754,308,70,()=>ViewArt(ep,Finish));
         Btn(T("home"),818,754,308,70,Home,true);
     }
@@ -233,7 +244,7 @@ public partial class Main
         else if(k is Key.Left or Key.Backspace ||
             e is InputEventMouseButton {Pressed:true,ButtonIndex:MouseButton.WheelUp}) Undo();
         else if(k==Key.H) HideHud();
-        else if(k==Key.F5) Slots(true);
+        else if(k==Key.F5 && _run.Hero!=null) Slots(true);
         else if(k==Key.F9) Slots(false);
     }
 }

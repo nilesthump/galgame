@@ -93,8 +93,8 @@ public partial class Main
         foreach(var pt in past)
         {
             string[] l=_book.Nodes[pt.Node].Lines[pt.Line];
-            Text(T("who."+l[0]),91,y,201,90,23,Accent(l[0]));
-            Text(l[1],308,y,1190,90,23,Ivory,wrap:true);
+            Text(Speaker(l[0]),91,y,265,90,20,Accent(l[0]));
+            Text(_run.Render(l[1]),370,y,1130,90,23,Ivory,wrap:true);
             Box(90,y+92,1421,1,Edge);
             y+=96;
         }
@@ -108,6 +108,7 @@ public partial class Main
 
     private void Save(int i)
     {
+        if(_run?.Hero==null) return;
         if(!_saves.Write(Saves.Key(i),_run.Snapshot())) Message(T("saveFailed"));
         else if(i!=0) Message(T("now"));
     }
@@ -117,10 +118,21 @@ public partial class Main
     private void Load(int i)
     {
         var resume=new Session(_book,_profile);
-        if(!resume.Restore(_saves.Read<Slot>(Saves.Key(i)))) { Message(T("badSlot")); return; }
-        _run=resume;
-        ShowLine(true);
-        Save(0);
+        var data=_saves.Read<Slot>(Saves.Key(i));
+        if(!resume.Restore(data)) { Message(T("badSlot")); return; }
+        void Continue()
+        {
+            _run=resume;
+            ShowLine(true);
+            Save(0);
+        }
+        if(resume.Hero!=null) { Continue(); return; }
+        bool fromHome=_page==Page.Home;
+        SignBadge(true, name => {
+            if (!resume.Sign(name)) throw new InvalidOperationException();
+            Continue();
+            if(i!=0 && !_saves.Write(Saves.Key(i),data with { Hero=resume.Hero })) Message(T("saveFailed"));
+        },()=>{ if(fromHome) Home(); else Slots(false); });
     }
 
     private void Slots(bool writing)
@@ -134,15 +146,20 @@ public partial class Main
             int w=i==0?1416:696;
             string key=Saves.Key(i);
             var data=_saves.Read<Slot>(key);
-            bool valid=new Session(_book,_profile).Restore(data);
+            var preview=new Session(_book,_profile);
+            bool valid=preview.Restore(data);
             string title=i==0?T("autoSlot"):F("slot",i);
             Box(x,y,w,123,Glass,Edge,10);
-            if(valid) Picture("art/"+_book.Nodes[data.Current.Node].Bg,x+9,y+9,172,105);
+            if(valid) Picture("art/"+(preview.Current.Still ?? preview.Current.Bg),x+9,y+9,172,105);
             int left=x+(valid?200:27);
-            Text(title,left,y+13,172,40,20,i==0?Gold:Mint);
-            if(valid) Text(data.Saved.ToString("yyyy-MM-dd  HH:mm"),left+135,y+13,214,40,17,Dim);
-            Text(valid?_book.Nodes[data.Current.Node].Chapter:T(_saves.Exists(key)?"badSlot":"empty"),
-                left,y+55,w-(left-x)-150,51,22,Ivory);
+            Text(title,left,y+6,106,34,20,i==0?Gold:Mint);
+            if(valid)
+            {
+                Text(preview.Hero ?? T("badgeOld"),left+112,y+6,224,34,17,Ivory);
+                Text(data.Saved.ToString("yyyy-MM-dd  HH:mm"),left,y+80,260,32,17,Dim);
+            }
+            Text(valid?preview.Render(preview.Current.Chapter):T(_saves.Exists(key)?"badSlot":"empty"),
+                left,y+39,w-(left-x)-150,41,22,Ivory);
             Action Write=()=>{ Return(); Save(index); };
             if(writing && i>0) Btn(T("save"),x+w-139,y+29,120,64,
                 valid?()=>Confirm(T("overwrite"),Write,()=>Slots(true)):Write,size:20);

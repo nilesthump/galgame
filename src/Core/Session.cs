@@ -2,12 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 
 namespace AfterHours.Core;
 
 public record Position(string Node, int Line = 0);
-public record Slot(Position Current, List<Position> Past, DateTime Saved);
+public record Slot(Position Current, List<Position> Past, DateTime Saved, string Hero = null);
 public sealed class Profile
 {
     public HashSet<string> Endings { get; set; } = new();
@@ -20,6 +21,24 @@ public sealed class Profile
 
 public sealed class Session(Book book, Profile profile)
 {
+    public const string Token = "{hero}";
+    public const int NameLimit = 12;
+    public string Hero { get; private set; }
+    public bool AwaitingName => Last && Current.Signature && Hero == null;
+
+    public static bool ValidName(string name) =>
+        !string.IsNullOrWhiteSpace(name) && name.EnumerateRunes().Count() <= NameLimit &&
+        !name.Any(char.IsControl) && name != Token;
+
+    public bool Sign(string name)
+    {
+        name = name?.Trim();
+        if (Hero != null || !ValidName(name)) return false;
+        Hero = name;
+        return true;
+    }
+
+    public string Render(string text) => text.Replace(Token,Hero ?? "",StringComparison.Ordinal);
     public Position At { get; private set; } = new(book.Start);
     public Episode Current => book.Nodes[At.Node];
     public string[] Line => Current.Lines[At.Line];
@@ -38,6 +57,7 @@ public sealed class Session(Book book, Profile profile)
 
     public bool Step()
     {
+        if (AwaitingName) return false;
         if (!Last) Move(At with { Line = At.Line + 1 });
         else if (Current.Next != null) Move(new(Current.Next));
         else return false;
@@ -71,12 +91,13 @@ public sealed class Session(Book book, Profile profile)
         return true;
     }
 
-    public Slot Snapshot() => new(At, new(_past), DateTime.Now);
+    public Slot Snapshot() => new(At, new(_past), DateTime.Now, Hero);
     public bool Restore(Slot data)
     {
         bool Ok(Position p) => p?.Node != null && book.Nodes.TryGetValue(p.Node, out var e)
             && p.Line >= 0 && p.Line < e.Lines.Length;
         if (data?.Past == null || !Ok(data.Current)) return false;
+        Hero = ValidName(data.Hero) ? data.Hero.Trim() : null;
         _past.Clear();
         _past.AddRange(data.Past.Where(Ok).TakeLast(512));
         At = data.Current;

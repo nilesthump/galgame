@@ -18,6 +18,7 @@ try
     bool rejected = false;
     try { Book.Open(root,ui,Array.Empty<string>()); } catch (InvalidDataException) { rejected = true; }
     Require(rejected, "build must reject missing story cartridges");
+    CheckName(book);
     CheckStory(book);
     CheckResults(book,ui);
     CheckReading(book);
@@ -254,6 +255,7 @@ static void CheckStory(Book book)
             seen.Add(s.Current.Node);
             Require(session.Restore(s), "restore");
             while (!session.Last) Require(session.Step(), "advance " + session.At);
+            if (session.AwaitingName) Require(session.Sign("QA"), "sign in");
             var node = session.Current;
             var before = session.At;
             if (node.Ending != null)
@@ -313,7 +315,7 @@ static void CheckReading(Book book)
 {
     var totals = new Dictionary<string,List<double>>();
     var path = new HashSet<string>();
-    var costs = book.Nodes.ToDictionary(p => p.Key, p => p.Value.Lines.Sum(l => Book.AutoSeconds(l[1])));
+    var costs = book.Nodes.ToDictionary(p => p.Key, p => p.Value.Lines.Sum(l => Book.AutoSeconds(l[1].Replace(Session.Token,"QA"))));
     void Visit(string id, double seconds)
     {
         if (!path.Add(id)) return;
@@ -370,6 +372,33 @@ void CheckResults(Book book, Dictionary<string,string> ui)
             && book.Nodes[challenge.Lose].Movie==role+"_2" && book.Nodes[challenge.Skip].Movie==null, role);
         Require(File.Exists(Path.Combine(root,"assets","faces",role+".webp")),role);
     }
+}
+
+void CheckName(Book book)
+{
+    var play = new Session(book, new Profile());
+    Require(play.Current.Signature && play.Hero == null, "unsigned badge on new game");
+    while (!play.Last) Require(play.Step(), "intro");
+    Require(play.AwaitingName && !play.Step(), "name required");
+    Require(!play.Sign("  ") && !play.Sign(new string('x',Session.NameLimit+1)) &&
+        !play.Sign("a\nb"), "empty, too long or multiline name");
+    const string alias = "\u30ed\u30f3\u30a4";
+    Require(play.Sign(" "+alias+" ") && !play.Sign("two") && play.Step(), "sign once");
+    Require(play.Render(play.Line[1]).Contains(alias) && play.Hero==alias, "greeting");
+    Require(play.Render("{hero} + {hero}") == alias+" + "+alias, "multiple substitutions");
+    var data = play.Snapshot();
+    Require(play.Undo() && !play.AwaitingName && play.Step(), "undo without new prompt");
+    var saves = new Saves(temp);
+    Require(saves.Write("name",data), "write named slot");
+    var another = new Session(book, new Profile());
+    Require(another.Sign("B") && another.Restore(saves.Read<Slot>("name")) && another.Hero==alias,
+        "slot takes precedence");
+    var old = JsonSerializer.Deserialize<Slot>("""{"Current":{"Node":"start","Line":0},"Past":[]}""");
+    Require(another.Restore(old) && another.Hero==null && another.Sign("A") &&
+        another.At==old.Current && another.Render("{hero}")=="A", "name legacy save in place");
+    foreach (var node in book.Nodes.Values)
+        foreach (var line in node.Lines)
+            Require(line[1].Replace(Session.Token,new string('x',Session.NameLimit)).Length<=68, node.Id);
 }
 
 void CheckSaves(Book book)

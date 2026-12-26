@@ -93,7 +93,7 @@ public partial class Main
             StartGame();
             var scene = _book.Nodes.Values.First(n => n.Arcade != null &&
                 _book.Nodes[n.Arcade.Excellent].Movie != null);
-            Check(_run.Restore(new Slot(new Position(scene.Id, scene.Lines.Length-1),new(),DateTime.Now)),
+            Check(_run.Restore(new Slot(new Position(scene.Id, scene.Lines.Length-1),new(),DateTime.Now,cart.Id)),
                 "Story entry");
             ShowLine(true);
             Advance();
